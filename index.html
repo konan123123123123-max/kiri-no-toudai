@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霧の灯台</title>
+<meta name="claude:search" content="霧に包まれた島を舞台にした、ブラウザで遊べる短いオリジナルRPG。村・森・遺跡・岬をドット絵のマップで歩き、コマンドバトルでレベルを上げ、道中の選択によって5種類のエンディングに分岐する。キーボードとタッチ操作の両方に対応した、レトロなゲーム機風の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2f36;--panel:#14404a;--ink:#f3ead2;--mute:#a9c6c4;--acc:#ff7a5c;--lamp:#ffe7a3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'DotGothic16',system-ui,sans-serif;overflow-x:clip}
+header{max-width:1120px;margin:0 auto;padding:28px 16px 6px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0 0 6px;color:var(--lamp);font-weight:400}
+header p{margin:0;color:var(--mute)}
+main{max-width:1120px;margin:0 auto;padding:14px 16px 48px;display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:920px){main{grid-template-columns:minmax(0,1fr)}}
+.box{background:#0a2228;border:3px solid #2c6470;border-radius:12px;padding:10px;box-shadow:0 24px 60px #0009}
+#hud{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;padding:2px 6px 8px;min-height:32px;align-items:center}
+#hud b{color:var(--lamp);font-weight:400}
+#hud i{display:inline-block;width:56px;height:7px;margin-left:6px;vertical-align:middle;background:linear-gradient(var(--acc) 0 0) 0/var(--p) 100% no-repeat,#2a4a50}
+#hud .pl{margin-left:auto;color:var(--mute)}
+.screen{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:6px;background:#000}
+#cv{width:100%;height:100%;display:block;image-rendering:pixelated}
+#dlg{position:absolute;left:8px;right:8px;bottom:8px;background:#0b1d22f0;border:2px solid var(--lamp);border-radius:8px;padding:10px 12px;font-size:clamp(14px,2.6vw,17px);cursor:pointer;z-index:6;max-height:78%;overflow:auto}
+#who{color:var(--lamp);font-size:.9em}
+#txt{min-height:2.6em;white-space:pre-wrap}
+#dlg:not(.asking) #txt::after{content:' ▼';color:var(--acc);font-size:.8em}
+#opts{display:grid;gap:4px;margin-top:6px}
+#opts button{text-align:left;min-height:40px;padding:4px 10px;font-size:inherit}
+#opts button.on{border-color:var(--acc);background:#24505a}
+#opts button.on::before{content:'▶ ';color:var(--acc)}
+#battle{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;padding-top:5%;background:radial-gradient(ellipse at 50% 40%,#2f6670,#0b1d22 75%)}
+#ename{font-size:clamp(14px,2.6vw,18px)}
+#ebar{width:40%;height:8px;background:#2a4a50;margin:4px 0 6px}
+#ebar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+#ecv{width:34%;image-rendering:pixelated}
+#ecv.hit{animation:hit .35s}
+#ecv.gone{opacity:0;transition:opacity .6s}
+.shake{animation:shake .3s}
+@keyframes hit{0%,100%{filter:none}30%{filter:brightness(3)}60%{filter:brightness(.6)}}
+@keyframes shake{25%{transform:translate(-5px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
+#title,#end{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;background:linear-gradient(#0b1d2200,#0b1d22d9 60%)}
+#title h2,#end h2{font-weight:400;font-size:clamp(32px,7vw,52px);line-height:1.05;margin:0;color:var(--lamp);text-shadow:0 0 24px #ffe7a380}
+#title p,#end p{margin:0;color:var(--mute)}
+#toast{position:absolute;top:8px;left:8px;z-index:5;background:#0b1d22d0;border:1px solid var(--lamp);padding:2px 10px;border-radius:4px;font-size:14px;transition:opacity .6s}
+[hidden]{display:none!important}
+button{font:inherit;color:var(--ink);background:#1c4a54;border:2px solid #3a7d8a;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.big{min-height:50px;min-width:200px;padding:0 22px;font-size:17px}
+.ctrl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;flex-wrap:wrap;user-select:none;-webkit-user-select:none}
+.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px;touch-action:none}
+.pad button{font-size:20px}
+.ab{display:flex;gap:10px;touch-action:manipulation}
+.ab button{width:84px;height:84px;border-radius:50%;font-size:15px}
+#ba{background:#8a3a2a;border-color:var(--acc)}
+aside{display:grid;gap:22px}
+aside h2{font-size:20px;font-weight:400;color:var(--lamp);margin:0 0 6px}
+aside ul{margin:0;padding-left:1.2em}
+aside li{margin:2px 0}
+#ends{list-style:none;padding:0;display:grid;gap:6px}
+#ends li{background:var(--panel);border-radius:6px;padding:8px 12px;display:flex;gap:10px}
+#ends li span{color:var(--mute)}
+#ends li.got{border-left:4px solid var(--acc)}
+kbd{font:inherit;background:#24505a;border-radius:4px;padding:0 6px}
+small,.note{color:var(--mute)}
+.note{margin:0 0 10px;font-size:15px}
+#mk label{display:grid;gap:2px;font-size:14px;color:var(--mute);margin-bottom:8px}
+#mk input,#mk select{font:inherit;font-size:16px;color:var(--ink);background:#0a2228;border:2px solid #3a7d8a;border-radius:6px;min-height:40px;padding:0 8px}
+#mk input:focus,#mk select:focus{outline:3px solid var(--lamp);outline-offset:1px}
+.mkrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+#mkv{width:96px;height:96px;image-rendering:pixelated;background:radial-gradient(#2f6670,#0b1d22);border-radius:8px}
+#msave{width:100%;margin-top:4px;background:#8a3a2a;border-color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>霧の灯台</h1>
+<p>灯りの消えた島をめぐる、約15分の短いRPG。あなたの選択で、結末は5通りに分かれます。</p>
+</header>
+<main>
+<section>
+<div class="box">
+<div id="hud"></div>
+<div class="screen" id="screen">
+<canvas id="cv"></canvas>
+<div id="toast" hidden></div>
+<div id="battle" hidden><div id="ename"></div><div id="ebar"><i></i></div><canvas id="ecv" width="12" height="12"></canvas></div>
+<div id="dlg" hidden><div id="who"></div><div id="txt"></div><div id="opts"></div></div>
+<div id="title"><h2>霧の灯台</h2><p>― 選んだ道が、島の夜明けを決める ―</p><button class="big" id="bnew">はじめから</button><button class="big" id="bcont">つづきから</button></div>
+<div id="end" hidden><p id="endn"></p><h2 id="endt"></h2><p>ほかの選択をすると、ちがう結末になるかもしれません。</p><button class="big" id="bback">タイトルへもどる</button></div>
+</div>
+<div class="ctrl">
+<div class="pad"><span></span><button data-d="0" aria-label="上">▲</button><span></span><button data-d="3" aria-label="左">◀</button><span></span><button data-d="1" aria-label="右">▶</button><span></span><button data-d="2" aria-label="下">▼</button><span></span></div>
+<div class="ab"><button id="bb">どうぐ</button><button id="ba">しらべる<br>決定</button></div>
+</div>
+</div>
+</section>
+<aside>
+<div>
+<h2>あそびかた</h2>
+<ul>
+<li>移動：矢印キー / WASD / 画面の十字ボタン</li>
+<li>話す・調べる・決定：<kbd>Z</kbd> <kbd>Enter</kbd> <kbd>Space</kbd>。人や扉にぶつかっても話せます</li>
+<li>どうぐ・ステータス：<kbd>X</kbd></li>
+<li>宿屋で休むと回復して記録。エリアを移るときも自動で記録します</li>
+</ul>
+</div>
+<div>
+<h2>見つけたエンディング <small id="endc"></small></h2>
+<ul id="ends"></ul>
+</div>
+<div id="mk">
+<h2>自分の敵をつくる</h2>
+<p class="note">1台に1体まで（作り直すと上書き）。オンラインで遊んでいるときは、みんなが作った敵が森・遺跡・岬にときどき出てきます。強さはそのときのソラのレベルに合わせて決まります。</p>
+<div class="mkrow"><canvas id="mkv" width="12" height="12"></canvas>
+<div class="mkf">
+<label>名前（10文字まで）<input id="mn" maxlength="10" autocomplete="off" placeholder="例：くもりネコ"></label>
+<label>すがた<select id="mp"><option value="slime">スライム</option><option value="bat">コウモリ</option><option value="wolf">けもの</option><option value="wisp">ひとだま</option><option value="golem">ゴーレム</option></select></label>
+<label>色<select id="mc"><option value="0">赤</option><option value="1">緑</option><option value="2">青</option><option value="3">紫</option><option value="4">黄</option><option value="5">白</option></select></label>
+<label>タイプ<select id="ms"><option value="0">バランス</option><option value="1">こうげき型</option><option value="2">ぼうぎょ型</option></select></label>
+</div></div>
+<label>登場セリフ（30文字まで）<input id="mq" maxlength="30" autocomplete="off" placeholder="例：にゃーん、霧はわたさない！"></label>
+<button id="msave" class="big">この敵で決定</button>
+<p id="mstat" class="note"></p>
+</div>
+<div>
+<h2>ヒント</h2>
+<p style="margin:0">森で出会うもの、遺跡に残された言葉、そして誰と話すか。寄り道が結末を変えます。</p>
+</div>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const T=16,W=16,H=12,DX=[0,1,0,-1],DY=[-1,0,1,0];
+const cv=$('cv'),cx=cv.getContext('2d');cv.width=W*T;cv.height=H*T;
+const BLOCK='T~#RWDL';
+const NEED=[0,10,28,55,90,135,190,260,340,430];
+
+const MAPS={
+ village:{name:'小灯島の村',fog:.12,enc:0,rows:[
+ 'TTTTTTTTTTTTTTTT',
+ 'T..f....,......T',
+ 'T.RRR...,..RRR.T',
+ 'T.WDW...,..WDW.T',
+ 'T.......,......T',
+ 'T,,,,,,,,,,,,,,,',
+ 'T.......,......T',
+ 'T.RRR...,...f..T',
+ 'T.WDW...,......T',
+ 'T.......,..~~~~T',
+ 'Tsssssss,ss~~~~T',
+ '~~~~~~~~~~~~~~~~'],
+ exits:[{x:15,y:5,to:'forest',tx:1,ty:5,bx:14,by:5,need:()=>S.f.master?null:'（まずは師匠の様子を見に行こう。家は左上だ）'}]},
+ forest:{name:'霧の森',fog:.22,enc:.11,mobs:['slime','bat','slime','bat','wolf'],rows:[
+ 'TTTTTTTT,TTTTTTT',
+ 'T..T....,...T..T',
+ 'T.....T.,,.....T',
+ 'T.TT....T,..TT.T',
+ 'T.......,,.....T',
+ ',,,,,,,,,......T',
+ 'T..T......T....T',
+ 'T......TT....T.T',
+ 'T.T..f.......f.T',
+ 'T....T....T....T',
+ 'TT.......TT...TT',
+ 'TTTTTTTTTTTTTTTT'],
+ exits:[{x:0,y:5,to:'village',tx:14,ty:5},{x:8,y:0,to:'ruins',tx:8,ty:10}]},
+ ruins:{name:'古い遺跡',fog:.18,enc:.09,mobs:['wolf','wisp','bat','wisp'],rows:[
+ '#######r########',
+ '#rrrrrrrrrrrrrr#',
+ '#r#..#rrrr#..#r#',
+ '#rrrrrrrrrrrrrr#',
+ '#r....rrrr....r#',
+ '#rrrrrrrrrrrrrr#',
+ '#..#rrrrrrrr#..#',
+ '#rrrrrr..rrrrrr#',
+ '#.rrrrrrrrrrrr.#',
+ '#..rrrrrrrrrr..#',
+ '#....rrrrrr....#',
+ '########r#######'],
+ exits:[{x:8,y:11,to:'forest',tx:8,ty:1},{x:7,y:0,to:'cape',tx:7,ty:10}]},
+ cape:{name:'灯台の岬',fog:.28,enc:.06,mobs:['wolf','wisp'],rows:[
+ '~~~~~~~~~~~~~~~~',
+ '~~~~~~LLL~~~~~~~',
+ '~~~~~sLDLs~~~~~~',
+ '~~~~ss,,,ss~~~~~',
+ '~~~sss,sssss~~~~',
+ '~~~ss.,..sss~~~~',
+ '~~ss..,....ss~~~',
+ '~~s...,.....s~~~',
+ '~~s..,,.....s~~~',
+ '~~ss.,.....ss~~~',
+ '~~~ss,,..ss~~~~~',
+ '~~~~~~~,~~~~~~~~'],
+ exits:[{x:7,y:11,to:'ruins',tx:7,ty:1}]}
+};
+
+const PAT={
+ slime:['............','............','.....aa.....','....aaaa....','...aaaaaa...','..aabaabaa..','..aacaacaa..','.aaaaaaaaaa.','.aaaaddaaaa.','aaaaaaaaaaaa','.aaaaaaaaaa.','............'],
+ bat:['............','............','a....bb....a','aa..bbbb..aa','aaabbcbcbaaa','aaaabbbbaaaa','.aa.bbbb.aa.','.a...bb...a.','.....b.b....','............','............','............'],
+ wolf:['............','.a.a........','.aaa........','aacaa.......','aaaaaaaaa..a','.aaaaaaaaaa.','..aaaaaaaa..','..aaaaaaaa..','..a.a..a.a..','..a.a..a.a..','............','............'],
+ wisp:['.....e......','....eee.....','...ebbbe....','...bbbbb....','..bbcbcbb...','..bbbbbbb...','...bbdbb....','....bbb.....','...a.a.a....','..a.a.a.a...','............','............'],
+ golem:['...gggggg...','..gggggggg..','..ggeggegg..','..gggggggg..','.gggggggggg.','gghggggggghg','gg.gggggg.gg','gg.gggggg.gg','...gggggg...','...gg..gg...','...gg..gg...','..ggg..ggg..'],
+ child:['............','............','............','...a....a...','...aa..aa...','...aaaaaa...','..aabaabaa..','..aacaacaa..','..aaaaaaaa..','...aaaaaa...','............','............'],
+ mio:['....hhhh....','...hhhhhh...','..hhffffhh..','..hfcffcfh..','..hhffffhh..','.hhh.ff.hhh.','.h.aaaaaa.h.','...aaaaaa...','..aaaaaaaa..','.aaaaaaaaaa.','aaaa.aa.aaaa','a.a..a...a.a']
+};
+const MOBS={
+ slime:{name:'霧スライム',mhp:14,atk:7,def:2,exp:4,g:5,fog:1,pat:'slime',pal:{a:'#cfe3e6',b:'#fff',c:'#23343a',d:'#7a9ba1'}},
+ bat:{name:'霧コウモリ',mhp:12,atk:9,def:1,exp:5,g:6,fog:1,pat:'bat',pal:{a:'#8fa9b8',b:'#5d7686',c:'#ff7a5c'}},
+ wolf:{name:'霧オオカミ',mhp:24,atk:12,def:4,exp:9,g:10,fog:1,pat:'wolf',pal:{a:'#b8c9cf',c:'#ff7a5c'},sp:'かみつき'},
+ wisp:{name:'迷い灯',mhp:26,atk:14,def:5,exp:12,g:14,pat:'wisp',pal:{e:'#fff6c8',b:'#ffd56b',c:'#5a3d10',d:'#c9822a',a:'#ffe7a3'}},
+ child:{name:'霧の子',mhp:10,atk:3,def:0,exp:15,g:0,fog:1,pat:'child',pal:{a:'#e4f2f4',b:'#fff',c:'#3a5a66'}},
+ golem:{name:'遺跡の番人',mhp:85,atk:17,def:8,exp:40,g:50,boss:1,pat:'golem',pal:{g:'#8d8a80',e:'#ffd56b',h:'#6b675e'},sp:'石のこぶし'},
+ mio:{name:'霧の主ミオ',mhp:180,atk:21,def:8,exp:0,g:0,boss:1,fog:1,pat:'mio',pal:{h:'#e8f4f6',f:'#bfe0e8',c:'#1d5d78',a:'#d6ecf0'},sp:'深霧の波',half:'……人の子よ。なぜ、そこまでして灯を求める。'}
+};
+const ENDS=[{id:'light',t:'灯の帰還'},{id:'true',t:'海と灯の約束'},{id:'dark',t:'灯のない夜明け'},{id:'king',t:'霧の王'},{id:'escape',t:'霧の向こうへ'}];
+
+const COLS=['#ff7a5c','#7fd17a','#6fb6ff','#c99bff','#ffd56b','#eef4f6'];
+const MAIN={slime:'a',bat:'a',wolf:'a',wisp:'b',golem:'g'};
+const BASEPAL={slime:'slime',bat:'bat',wolf:'wolf',wisp:'wisp',golem:'golem'};
+let net=null,others=[];
+function clean(d){
+ if(!d)return null;const name=String(d.name||'').trim().slice(0,10);if(!name)return null;
+ const pat=MAIN[d.pat]?d.pat:'slime',col=Math.min(5,Math.max(0,d.col|0)),style=Math.min(2,Math.max(0,d.style|0));
+ return{name,pat,col,style,cry:String(d.cry||'').slice(0,30)};
+}
+function palOf(c){const p={...MOBS[BASEPAL[c.pat]].pal};p[MAIN[c.pat]]=COLS[c.col];return p}
+function customMob(c){
+ const L=S.lv,k=[[1,1,1],[.8,1.35,.8],[1.4,.85,1.4]][c.style];
+ return{name:c.name,mhp:Math.round((16+L*6)*k[0]),atk:Math.round((7+L*2.4)*k[1]),def:Math.round((2+L*1.2)*k[2]),exp:6+L*3,g:8+L*2,pat:c.pat,pal:palOf(c),cry:c.cry,custom:1,sp:c.style===1?'ぜんりょくアタック':null};
+}
+let S=null,busy=false,mv=null,held=null,scene='title';
+const fresh=()=>({map:'village',x:8,y:4,dir:2,lv:1,exp:0,hp:30,mhp:30,mp:10,mmp:10,atk:8,def:4,g:20,herb:0,f:{}});
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+const save=()=>store('kiri-save',S);
+const gotEnds=()=>load('kiri-ends')||[];
+
+/* ---------- 会話 ---------- */
+const dlg=$('dlg'),who=$('who'),txt=$('txt'),opts=$('opts');
+let D=null,typer=null;
+function head(name){dlg.hidden=false;who.textContent=name||'';who.hidden=!name;opts.innerHTML='';clearInterval(typer)}
+function say(name,text,o={}){
+ return new Promise(res=>{
+  head(name);dlg.classList.remove('asking');
+  const d={type:'say',res,full:text,typing:true,auto:o.auto};D=d;
+  let i=0;txt.textContent='';
+  typer=setInterval(()=>{i+=2;txt.textContent=text.slice(0,i);if(i>=text.length)done(d)},30);
+ });
+}
+function done(d){clearInterval(typer);txt.textContent=d.full;d.typing=false;if(d.auto)d.timer=setTimeout(()=>{if(D===d)advance()},d.auto)}
+function advance(){
+ if(!D||D.type!=='say')return;
+ if(D.typing){done(D);return}
+ clearTimeout(D.timer);const r=D.res;D=null;r();
+}
+function ask(name,text,list){
+ return new Promise(res=>{
+  head(name);txt.textContent=text||'';dlg.classList.add('asking');
+  D={type:'ask',res,sel:0,n:list.length};
+  opts.innerHTML=list.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
+  [...opts.children].forEach(b=>b.onclick=ev=>{ev.stopPropagation();pick(+b.dataset.i)});
+  mark();
+ });
+}
+function mark(){[...opts.children].forEach((b,i)=>b.classList.toggle('on',i===D.sel))}
+function pick(i){if(!D||D.type!=='ask')return;const r=D.res;D=null;opts.innerHTML='';r(i)}
+const narr=t=>say('',t);
+dlg.onclick=()=>advance();
+
+async function run(fn){
+ if(busy)return;busy=true;held=null;
+ try{await fn()}catch(e){console.error(e)}
+ busy=false;if(scene==='field')dlg.hidden=true;hud();
+}
+
+/* ---------- 表示 ---------- */
+function hud(){
+ if(!S){$('hud').innerHTML='';return}
+ $('hud').innerHTML=`<b>Lv ${S.lv}</b><span>HP ${S.hp}/${S.mhp}<i style="--p:${S.hp/S.mhp*100}%"></i></span><span>MP ${S.mp}/${S.mmp}</span><span>${S.g}G</span><span>やくそう ${S.herb}</span><span class="pl">${MAPS[S.map].name}</span>`;
+}
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.hidden=true,600)},1400)}
+function renderEnds(){
+ const g=gotEnds();
+ $('ends').innerHTML=ENDS.map((e,i)=>`<li class="${g.includes(e.id)?'got':''}"><span>${i+1}</span>${g.includes(e.id)?e.t:'？？？'}</li>`).join('');
+ $('endc').textContent=`${ENDS.filter(e=>g.includes(e.id)).length} / ${ENDS.length}`;
+}
+
+const tileAt=(m,x,y)=>MAPS[m].rows[y][x];
+function drawTile(m,c,x,y,t){
+ const X=x*T,Y=y*T,h=(x*7+y*13)%5;
+ const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
+ switch(c){
+  case '.':case 'f':case 'T':
+   R(m==='ruins'?'#4f6b4a':'#3f6e4b',0,0,16,16);
+   if(h===1)R('#4c7d57',3,5,2,1);if(h===3)R('#4c7d57',10,11,2,1);
+   if(c==='f'){R('#ff7a5c',4,4,2,2);R('#ffe7a3',10,9,2,2);R('#ff7a5c',7,12,2,2)}
+   if(c==='T'){R('#5a3d28',7,10,3,5);R('#1f4a33',2,1,12,10);R('#2b5e40',4,2,6,4);R('#173b29',2,9,12,2)}
+   break;
+  case ',':R('#b89b6c',0,0,16,16);if(h===2)R('#a3875a',5,6,2,2);if(h===4)R('#a3875a',11,12,2,1);break;
+  case 's':R('#d9c48f',0,0,16,16);if(h===0)R('#c7b07a',8,4,2,1);break;
+  case '~':{R('#1d5d78',0,0,16,16);const o=Math.floor(t/450+x*.7+y)%4;R('#3f86a1',o*3,4+(y%2)*6,5,1);break}
+  case '#':R('#5d6266',0,0,16,16);R('#4a4e52',0,7,16,1);R('#4a4e52',7,0,1,7);R('#4a4e52',3,8,1,8);R('#4a4e52',12,8,1,8);break;
+  case 'r':R('#8a8478',0,0,16,16);R('#7a7468',0,15,16,1);R('#7a7468',15,0,1,16);if(h===2)R('#6f6a5f',4,6,3,1);break;
+  case 'R':R('#a8452f',0,0,16,16);R('#8c3624',0,5,16,1);R('#8c3624',0,11,16,1);break;
+  case 'W':R('#d8c8a8',0,0,16,16);R('#5a7d8c',4,4,8,6);R('#ffe7a3',5,5,3,2);break;
+  case 'D':
+   if(m==='cape'){R('#eee8dc',0,0,16,16);R('#ff7a5c',0,4,16,3);R('#4a3020',4,7,8,9)}
+   else{R('#d8c8a8',0,0,16,16);R('#6b4226',3,2,10,14);R('#ffd56b',10,9,2,2)}
+   break;
+  case 'L':
+   R('#1d5d78',0,0,16,16);
+   if(y===1){R('#3a4a50',1,10,14,6);R(S&&S.f.lit?'#ffe7a3':'#2a3a40',3,3,10,8);R('#ff7a5c',2,0,12,3)}
+   else{R('#eee8dc',0,0,16,16);R('#ff7a5c',0,4,16,3)}
+   break;
+ }
+}
+function person(x,y,c,dir){
+ const X=Math.round(x*T),Y=Math.round(y*T);
+ const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
+ R('rgba(0,0,0,.25)',3,14,10,2);
+ R(c.body,4,8,8,6);R('#3a2a20',5,14,2,2);R('#3a2a20',9,14,2,2);
+ R('#f2c9a0',4,2,8,6);R(c.hair,4,1,8,3);
+ if(dir===0)R(c.hair,4,1,8,7);
+ else if(dir===2){R('#23343a',6,5,1,2);R('#23343a',9,5,1,2)}
+ else if(dir===1){R(c.hair,4,1,3,6);R('#23343a',10,5,1,2)}
+ else{R(c.hair,9,1,3,6);R('#23343a',5,5,1,2)}
+}
+function drawEnt(e,t){
+ const X=e.x*T,Y=e.y*T;
+ const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
+ if(e.k==='npc')person(e.x,e.y,e.look,2);
+ if(e.k==='sign'){R('#5a3d28',7,8,2,8);R('#b89b6c',2,3,12,6);R('#7a5a38',4,5,8,1)}
+ if(e.k==='book'){R('#6f6a5f',3,8,10,8);R('#8a8478',2,7,12,2);R('#7a3b2a',4,4,8,4);R('#ffe7a3',8,4,1,4)}
+ if(e.k==='child'){const b=Math.floor(t/300)%2;R('rgba(255,255,255,.35)',2,4-b,12,11);R('#e4f2f4',4,7-b,8,7);R('#e4f2f4',4,5-b,2,2);R('#e4f2f4',10,5-b,2,2);R('#3a5a66',6,9-b,1,1);R('#3a5a66',9,9-b,1,1)}
+ if(e.k==='golem'){R('rgba(0,0,0,.3)',1,14,14,2);R('#8d8a80',3,1,10,13);R('#6b675e',1,5,2,7);R('#6b675e',13,5,2,7);const g=Math.floor(t/500)%2?'#ffd56b':'#c9822a';R(g,5,4,2,2);R(g,9,4,2,2)}
+}
+function fog(m,t,boost=0){
+ const a=MAPS[m].fog+boost;if(!a)return;
+ for(let i=0;i<6;i++){
+  const span=W*T+160,dirn=i%2?1:-1;
+  const x=((t/70*dirn*(.5+i*.18)+i*97)%span+span)%span-80,y=(i*53+24)%(H*T);
+  const g=cx.createRadialGradient(x,y,0,x,y,80);
+  g.addColorStop(0,`rgba(232,244,246,${a*1.6})`);g.addColorStop(1,'rgba(232,244,246,0)');
+  cx.fillStyle=g;cx.fillRect(x-80,y-80,160,160);
+ }
+ cx.fillStyle=`rgba(220,236,240,${a*.6})`;cx.fillRect(0,0,W*T,H*T);
+}
+function sprite(c,p,pal){
+ const g=c.getContext('2d');g.clearRect(0,0,12,12);
+ p.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));
+}
+
+/* ---------- 移動 ---------- */
+function ents(){
+ const m=S.map,F=S.f,L=[];
+ if(m==='village')L.push({x:3,y:3,k:'door',on:evMaster},{x:12,y:3,k:'door',on:evInn},{x:3,y:8,k:'door',on:evShop},
+  {x:6,y:6,k:'npc',look:{hair:'#7a3b2a',body:'#ffd56b'},on:evMina},{x:9,y:10,k:'npc',look:{hair:'#555',body:'#3f7fa0'},on:evFisher});
+ if(m==='forest'){L.push({x:9,y:5,k:'sign',on:()=>narr('立て札「北：古い遺跡（その先、灯台の岬）　西：村」')});if(!F.child)L.push({x:13,y:8,k:'child',on:evChild})}
+ if(m==='ruins'){L.push({x:2,y:4,k:'book',on:evDiary});if(!F.golem)L.push({x:7,y:1,k:'golem',on:evGolem})}
+ if(m==='cape')L.push({x:7,y:2,k:'door',on:evTower});
+ return L;
+}
+const entAt=(x,y)=>ents().find(e=>e.x===x&&e.y===y);
+function tryMove(d){
+ if(scene!=='field'||busy||mv)return;
+ S.dir=d;const nx=S.x+DX[d],ny=S.y+DY[d];
+ if(nx<0||ny<0||nx>=W||ny>=H)return;
+ const e=entAt(nx,ny);if(e){run(e.on);return}
+ if(BLOCK.includes(tileAt(S.map,nx,ny)))return;
+ mv={fx:S.x,fy:S.y,t0:performance.now()};S.x=nx;S.y=ny;
+}
+function onStep(){
+ const m=MAPS[S.map],ex=m.exits.find(e=>e.x===S.x&&e.y===S.y);
+ if(ex){
+  const no=ex.need&&ex.need();
+  if(no){run(async()=>{await say('ソラ',no);S.x=ex.bx;S.y=ex.by});return}
+  S.map=ex.to;S.x=ex.tx;S.y=ex.ty;save();hud();toast(MAPS[S.map].name);return;
+ }
+ if(m.enc&&tileAt(S.map,S.x,S.y)!==','&&Math.random()<m.enc){
+  if(net&&others.length&&Math.random()<.25){const c=others[Math.floor(Math.random()*others.length)];run(()=>battle(customMob(c)));return}
+  const id=m.mobs[Math.floor(Math.random()*m.mobs.length)];run(()=>battle(id));
+ }
+}
+function action(){
+ if(scene!=='field'||busy||mv)return;
+ const e=entAt(S.x+DX[S.dir],S.y+DY[S.dir]);if(e)run(e.on);
+}
+function menu(){
+ if(scene!=='field'||busy||mv)return;
+ run(async()=>{
+  const nx=NEED[S.lv]!=null?`（次のLvまで ${NEED[S.lv]-S.exp}）`:'';
+  const c=await ask('',`ソラ　Lv${S.lv}　HP ${S.hp}/${S.mhp}　MP ${S.mp}/${S.mmp}\nこうげき ${S.atk}　まもり ${S.def}　経験値 ${S.exp}${nx}`,[`やくそうを使う（のこり${S.herb}）`,'とじる']);
+  if(c===0){
+   if(S.herb<1)await narr('やくそうを持っていない。');
+   else if(S.hp>=S.mhp)await narr('HPは満タンだ。');
+   else{S.herb--;const h=Math.min(S.mhp-S.hp,25+S.lv*4);S.hp+=h;hud();await narr(`やくそうを使った。HPが ${h} 回復した。`)}
+  }
+ });
+}
+
+/* ---------- 戦闘 ---------- */
+const dmg=(a,d)=>Math.max(1,Math.round((a-d/2)*(.85+Math.random()*.3)));
+function ebar(E){$('ebar').firstChild.style.width=Math.max(0,E.hp/E.mhp*100)+'%'}
+function fx(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+async function gainExp(n){
+ S.exp+=n;
+ while(NEED[S.lv]!=null&&S.exp>=NEED[S.lv]){
+  S.lv++;S.mhp+=8;S.mmp+=3;S.atk+=3;S.def+=2;S.hp=S.mhp;S.mp=S.mmp;hud();
+  await say('',`レベルが ${S.lv} にあがった！ 力がみなぎり、HPとMPが回復した。`,{auto:1300});
+ }
+}
+async function battle(id,o={}){
+ const E=typeof id==='string'?{...MOBS[id]}:id;E.hp=E.mhp;if(o.buff)E.atk+=o.buff;
+ const ec=$('ecv');ec.classList.remove('gone');
+ $('battle').hidden=false;$('ename').textContent=E.name;sprite(ec,PAT[E.pat],E.pal);ebar(E);
+ await say('',`${E.name}があらわれた！`+(E.custom?'\n（だれかが作った敵だ）':''),{auto:900});
+ if(E.cry)await say(E.name,E.cry,{auto:1400});
+ let res;
+ for(;;){
+  hud();
+  const list=['たたかう','灯火の術（MP4）',`やくそう（のこり${S.herb}）`];if(!E.boss)list.push('にげる');
+  const c=await ask('',`${E.name}　どうする？`,list);
+  if(c===1&&S.mp<4){await say('','MPがたりない！',{auto:600});continue}
+  if(c===2&&S.herb<1){await say('','やくそうを持っていない！',{auto:600});continue}
+  if(c===0){const d=dmg(S.atk,E.def);E.hp-=d;fx(ec,'hit');ebar(E);await say('',`ソラのこうげき！ ${E.name}に ${d} のダメージ！`,{auto:700})}
+  if(c===1){S.mp-=4;const d=Math.round(S.atk*1.6*(E.fog?1.3:1)*(.9+Math.random()*.2));E.hp-=d;fx(ec,'hit');ebar(E);hud();
+   await say('',`灯火の術！ まぶしい光が${E.name}をつつむ。${d} のダメージ！`+(E.fog?'\n霧の体によく効いている。':''),{auto:900})}
+  if(c===2){S.herb--;const h=Math.min(S.mhp-S.hp,25+S.lv*4);S.hp+=h;hud();await say('',`やくそうを使った。HPが ${h} 回復した。`,{auto:700})}
+  if(c===3){if(Math.random()<.65){await say('','うまく逃げきれた。',{auto:600});res='run';break}await say('','逃げられなかった！',{auto:600})}
+  if(E.hp<=0){
+   ec.classList.add('gone');
+   await say('',`${E.name}をたおした！`+(E.exp?`\n経験値 ${E.exp}`:'')+(E.g?`・${E.g}G を手に入れた。`:''),{auto:900});
+   S.g+=E.g;await gainExp(E.exp);res='win';break;
+  }
+  if(E.half&&!E.said&&E.hp<E.mhp/2){E.said=1;await say(E.name,E.half)}
+  const sp=E.sp&&Math.random()<.3,d=Math.round(dmg(E.atk,S.def)*(sp?1.5:1));
+  S.hp=Math.max(0,S.hp-d);fx($('screen'),'shake');hud();
+  await say('',(sp?`${E.name}の${E.sp}！`:`${E.name}のこうげき！`)+` ソラは ${d} のダメージ！`,{auto:800});
+  if(S.hp<=0){res='lose';break}
+ }
+ if(res==='lose')await narr('ソラはたおれてしまった……');
+ $('battle').hidden=true;
+ if(res==='lose'){
+  S.hp=S.mhp;S.mp=S.mmp;S.g=Math.floor(S.g/2);S.map='village';S.x=12;S.y=4;S.dir=2;hud();
+  await narr('……気がつくと、宿屋のベッドの上だった。（お金が半分になった）');save();
+ }
+ return res;
+}
+
+/* ---------- イベント ---------- */
+async function intro(){
+ await narr('小灯島（ことうじま）。百年のあいだ、岬の灯台が守ってきた小さな島。');
+ await narr('三日前、その灯台の火が、ふっと消えた。');
+ await narr('島は白い霧に包まれ、霧から生まれた獣が森をうろつきはじめた。');
+ await narr('あなたは灯台守の見習い、ソラ。');
+ await say('ソラ','（寝こんでいる師匠の様子を見に行こう。家は村の左上だ）');
+}
+async function evMaster(){
+ const F=S.f,n='ゲン師匠';
+ if(!F.master){
+  await say(n,'おお、ソラか……ゴホッ。この体では、もう塔には登れん。');
+  await say(n,'灯台の火を戻すには、岬の塔のてっぺんで「灯火の核」に火を入れ直すしかない。');
+  await say(n,'岬へは東の森を抜け、北の古い遺跡を通ることになる。霧の獣に気をつけるんじゃぞ。');
+  await say(n,'わしが教えた「灯火の術」は霧の獣によく効く。それと、これを持っていけ。');
+  S.herb+=3;hud();await narr('やくそうを3つ受けとった。');
+  await say(n,'つらくなったら宿屋で休むといい。女将にはわしから言っておく。');
+  F.master=1;save();return;
+ }
+ if(F.diary&&!F.talkM){
+  F.talkM=1;
+  await say(n,'遺跡の日誌を読んだのか……。');
+  await say(n,'初代の灯台守が、海から何かを奪ったという言い伝えは、わしも聞いたことがある。');
+  await say(n,'だが灯りがなければ、夜の海に出た船は岩にぶつかる。……どうするかは、塔の上でお前が決めなさい。');
+  return;
+ }
+ await say(n,F.golem?'番人をたおしたか。塔はもうすぐじゃ。気をつけてな。':'東の森を抜けて北の遺跡へ。その先が岬じゃ。');
+}
+async function evInn(){
+ const c=await ask('宿屋の女将','霧で客も来やしない。泊まっていくかい？（HP・MP回復と記録）',['泊まる','やめておく']);
+ if(c===0){S.hp=S.mhp;S.mp=S.mmp;hud();save();await narr('ぐっすり眠った。HPとMPが回復し、記録した。')}
+}
+async function evShop(){
+ const n='商人カイ';
+ for(;;){
+  const c=await ask(n,`いらっしゃい。霧で船が出せなくて、商売あがったりさ。（所持金 ${S.g}G）`,['やくそうを買う（8G）','話をする','店を出る']);
+  if(c===0){
+   if(S.g<8)await say(n,'お金が足りないみたいだな。');
+   else{S.g-=8;S.herb++;hud();await say(n,`まいど！（やくそう ${S.herb}こ）`)}
+  }else if(c===1){
+   if(!S.f.master){await say(n,'俺は本土から来た商人だ。早く霧が晴れてくれるといいんだが。');continue}
+   await say(n,'なあソラ。霧のうすい朝なら、俺の船はなんとか出せる。');
+   await say(n,'正直、この島はもう終わりかもしれない。……一緒に本土へ来ないか？');
+   const d=await ask(n,'どうする？',['島を出る','島に残る']);
+   if(d===1){await say(n,'そうか。お前らしいな。気が変わったらいつでも言ってくれ。');continue}
+   const e=await ask('','本当に島を出ますか？（エンディングになります）',['島を出る','やっぱり残る']);
+   if(e===0)return ending('escape',[
+    '翌朝、霧のうすい時間をねらって、カイの船は島を離れた。',
+    'ふり返ると、小灯島はもう白い霧の中に溶けていた。',
+    '本土での暮らしは悪くなかった。ソラはカイの商売を手伝い、それなりに幸せに暮らした。',
+    'ただ、霧の濃い夜になると、消えた灯台のことを思い出すのだった。']);
+  }else return;
+ }
+}
+async function evMina(){
+ const F=S.f;
+ await say('村の子ミナ',F.diary?'ねえソラ。霧の夜にね、海のほうから歌が聞こえるの。こわいけど、なんだかさみしそうな歌。':'灯台がついてないと、夜がこわいよ。ソラ、なんとかしてね。');
+}
+async function evFisher(){
+ await say('漁師','灯りがなきゃ夜の漁には出られん。');
+ await say('漁師','……でもな、じいさんが言ってたよ。昔は霧の日ほど魚がよくとれたって。妙な話だろ？');
+}
+async function evChild(){
+ await narr('草むらで、小さな霧の獣がうずくまっている。足にけがをしているようだ。');
+ await say('霧の子','……キュウ……');
+ const c=await ask('','どうする？',['手当てしてあげる','たおす','そっとしておく']);
+ if(c===0){
+  if(S.herb>0){S.herb--;hud();await narr('やくそうをすりつぶして、傷にぬってあげた。')}
+  else await narr('布を裂いて、傷をしばってあげた。');
+  await narr('霧の子はソラの手をひとなめすると、霧の中へ消えていった。');
+  S.f.child='saved';
+ }else if(c===1){
+  const r=await battle('child');
+  if(r==='win'){S.f.child='killed';await narr('霧の子は細い声を残して消えた。……どこか遠くで、だれかが泣いている気がした。')}
+ }else{S.f.child='left';await narr('ソラはそっとその場を離れた。')}
+ save();
+}
+async function evDiary(){
+ await narr('くずれた祭壇の上に、古い日誌が置かれている。');
+ await narr('『初代灯台守の日誌』');
+ await narr('「海の精霊ミオは、霧の歌で嵐を知らせてくれる、やさしい存在だった。」');
+ await narr('「だが私は、もっと確かな光がほしかった。私は眠るミオの胸から、光る心臓を取り出した。」');
+ await narr('「この心臓は百年燃え続ける灯になるだろう。そしてミオは霧となり、島を囲み続けるだろう。」');
+ await narr('「許してくれとは言わない。いつか誰かが、この灯の本当の持ち主を思い出してくれたら。」');
+ await say('ソラ','灯火の核は……精霊の心臓だったんだ。');
+ if(!S.f.diary){S.f.diary=1;save()}
+}
+async function evGolem(){
+ await say('遺跡の番人','……灯ヲ……守レ……。通ル者ハ、試ス。');
+ const c=await ask('','どうする？',['たたかう','いまはやめておく']);
+ if(c!==0)return;
+ const r=await battle('golem');
+ if(r==='win'){S.f.golem=1;await narr('番人はくずれ落ち、北への道が開いた。');save()}
+}
+async function evTower(){
+ const F=S.f,n='霧の主ミオ',killed=F.child==='killed';
+ await narr('塔の長い階段をのぼりきると、灯室の中央で「灯火の核」がかすかに脈打っていた。');
+ await narr('そのとき窓から濃い霧が流れこみ、ひとりの女のすがたになった。');
+ if(killed){
+  await say(n,'わが子を手にかけた灯守の子よ。お前と話すことなど、何もない。');
+  const c=await ask('','どうする？',['戦って、灯台の火を取り戻す','核の力を自分のものにする']);
+  if(c===1)return endKing();
+  return fight(5);
+ }
+ await say(n,'また、奪いに来たのか。灯守の子よ。');
+ const c=await ask('','どうする？',['戦って、灯台の火を取り戻す','話を聞かせてほしい']);
+ if(c===0)return fight(0);
+ if(!F.diary){
+  await say('ソラ','あなたは、いったい何者なんですか。');
+  await say(n,'何も知らぬ者に、語ることはない。');
+  return fight(0);
+ }
+ await say('ソラ','遺跡で日誌を読みました。その核は……あなたの心臓なんですね。');
+ await say(n,'……百年ぶりだ。そのことを覚えている人間に会うのは。');
+ await say(n,'心臓を失ってから、わたしは霧のまま島のまわりをさまよってきた。灯が弱まり、ようやく取り戻せると思ったのだ。');
+ if(F.child==='saved')await say(n,'……森でけがをしたあの子を助けたのは、お前だったのだな。');
+ const d=await ask('','灯火の核をどうする？',['ミオに返す','それでも灯台に火を入れる','核の力を自分のものにする']);
+ if(d===0)return F.child==='saved'?endTrue():endDark();
+ if(d===2)return endKing();
+ await say(n,'……そうか。ならば、力ずくで止めるまでだ。');
+ return fight(0);
+}
+async function fight(buff){
+ const r=await battle('mio',{buff});
+ if(r!=='win')return;
+ S.f.lit=1;
+ return ending('light',[
+  '霧の主は光の中にほどけ、窓の外へ散っていった。',
+  'ソラが核に火を入れると、灯台は百年前と同じ強い光を放った。',
+  '霧は晴れ、船は夜の海へ戻り、村はにぎわいを取り戻した。',
+  'けれどそれ以来、霧の日に聞こえていた不思議な歌を聞いた者はいない。',
+  '漁師たちは首をかしげた。なぜか、魚が年ごとにとれなくなっていくのだ。']);
+}
+const endTrue=()=>ending('true',[
+ 'ソラは両手で核を持ち上げ、ミオに差し出した。',
+ 'ミオが核を胸に抱くと、霧はやわらかな青い光に変わった。',
+ '森で助けたあの霧の子が、ミオの足もとへ駆け寄ってくる。',
+ ['霧の主ミオ','礼をしよう。嵐の夜には、わたしが歌と光で船を導こう。'],
+ 'それから小灯島の灯台は、嵐の夜にだけ青く光るようになった。',
+ '見習いだったソラは、人と海とのあいだに立つ、はじめての「灯守」になった。']);
+const endDark=()=>ending('dark',[
+ 'ソラは核をミオに差し出した。',
+ 'ミオは核を胸に戻すと、何も言わずに海へ帰っていった。',
+ '霧は晴れた。けれど灯台に火がともることは、二度となかった。',
+ '村の人びとは岬でかがり火をたき、星を読んで船を出すことを覚えた。',
+ '不便だが、静かな日々が続いた。',
+ 'ソラはときどき思う。森で出会ったあの小さな霧の獣は、どうしているだろう、と。']);
+const endKing=()=>ending('king',[
+ 'ソラが核をつかむと、熱い光が腕を駆けあがった。',
+ ['霧の主ミオ','愚かな……それは人の手にあまるものだ。'],
+ 'ミオのすがたは散り、島をおおう霧はすべてソラの中へ流れこんだ。',
+ '島は今も霧に閉ざされている。灯台の上には、霧をまとった若い王がひとり座っている。',
+ '村人たちは、もうその名を口にしない。']);
+async function ending(id,lines){
+ for(const l of lines)await(Array.isArray(l)?say(l[0],l[1]):narr(l));
+ const g=gotEnds();if(!g.includes(id)){g.push(id);store('kiri-ends',g)}
+ const i=ENDS.findIndex(e=>e.id===id);
+ scene='end';dlg.hidden=true;
+ $('endn').textContent=`エンディング ${i+1} / ${ENDS.length}`;$('endt').textContent=ENDS[i].t;
+ $('end').hidden=false;renderEnds();$('bback').focus();
+}
+
+/* ---------- 画面 ---------- */
+function toTitle(){
+ scene='title';S=null;busy=false;D=null;dlg.hidden=true;$('battle').hidden=true;$('end').hidden=true;$('title').hidden=false;
+ $('bcont').disabled=!load('kiri-save');hud();renderEnds();
+}
+function toField(){scene='field';$('title').hidden=true;$('end').hidden=true;hud();toast(MAPS[S.map].name)}
+$('bnew').onclick=()=>{S=fresh();save();toField();run(intro)};
+$('bcont').onclick=()=>{const s=load('kiri-save');if(!s)return;S=s;toField()};
+$('bback').onclick=toTitle;
+
+function frame(now){
+ const m=S?S.map:'cape';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawTile(m,tileAt(m,x,y),x,y,now);
+ if(S&&scene==='field'){
+  for(const e of ents())drawEnt(e,now);
+  let px=S.x,py=S.y;
+  if(mv){const p=Math.min(1,(now-mv.t0)/130);px=mv.fx+(S.x-mv.fx)*p;py=mv.fy+(S.y-mv.fy)*p;if(p>=1){mv=null;onStep()}}
+  person(px,py,{hair:'#2b2b3a',body:'#ff7a5c'},S.dir);
+  if(!mv&&!busy&&held!=null)tryMove(held);
+ }
+ fog(m,now,S?0:.1);
+ requestAnimationFrame(frame);
+}
+
+/* ---------- 操作 ---------- */
+const KD={ArrowUp:0,w:0,W:0,ArrowRight:1,d:1,D:1,ArrowDown:2,s:2,S:2,ArrowLeft:3,a:3,A:3};
+function dirIn(d){
+ if(D&&D.type==='ask'){if(d===0||d===2){D.sel=(D.sel+(d===2?1:D.n-1))%D.n;mark()}return}
+ held=d;tryMove(d);
+}
+function ok(){
+ if(D){D.type==='ask'?pick(D.sel):advance();return}
+ action();
+}
+addEventListener('keydown',e=>{
+ if(scene==='title'||scene==='end')return;
+ const k=e.key;
+ if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(e.target.tagName==='BUTTON'&&(k==='Enter'||k===' '))return;
+ if(k in KD){e.preventDefault();if(e.repeat&&!D)return;dirIn(KD[k]);return}
+ if(k==='z'||k==='Z'||k==='Enter'||k===' '){e.preventDefault();if(!e.repeat)ok();return}
+ if((k==='x'||k==='X'||k==='Escape')&&!D)menu();
+});
+addEventListener('keyup',e=>{if(KD[e.key]===held)held=null});
+document.querySelectorAll('.pad button').forEach(b=>{
+ const d=+b.dataset.d;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();dirIn(d)});
+ for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{if(held===d)held=null});
+});
+$('ba').onclick=ok;
+$('bb').onclick=()=>{if(!D)menu()};
+
+/* ---------- 敵づくり ---------- */
+const mk=()=>clean({name:$('mn').value,pat:$('mp').value,col:+$('mc').value,style:+$('ms').value,cry:$('mq').value});
+function preview(){const c=mk()||{pat:$('mp').value,col:+$('mc').value};sprite($('mkv'),PAT[c.pat],palOf(c))}
+function mstat(t){$('mstat').textContent=t}
+function netMsg(){
+ const mine=load('kiri-mine');
+ if(net)mstat(`オンライン：みんなの敵 ${others.length}体が出現中。`+(mine?`あなたの「${mine.name}」も登録ずみ。`:''));
+ else mstat(mine?`「${mine.name}」はこの端末に保存ずみ。オンラインで開くと登録され、出現するようになります。`:'いまはオフラインです。作った敵はこの端末に保存され、オンラインのときに登録されます。');
+}
+let devId=load('kiri-dev');
+if(!devId){devId=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));store('kiri-dev',devId)}
+async function refresh(){
+ try{const r=await fetch('/api/enemies',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();others=(j.enemies||[]).map(clean).filter(Boolean);net=true}
+ catch(e){net=null}
+ netMsg();
+}
+async function upload(c){
+ try{
+  const r=await fetch('/api/enemies',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...c,id:devId})});
+  if(!r.ok)throw 0;store('kiri-mine',{...c,up:1});await refresh();return true;
+ }catch(e){mstat('いまは登録できませんでした（通信できないようです）。この端末には保存したので、次に開いたとき自動で登録します。');return false}
+}
+['mn','mp','mc','ms','mq'].forEach(i=>$(i).addEventListener('input',preview));
+$('msave').onclick=async()=>{
+ const c=mk();if(!c){mstat('名前を入れてください。');$('mn').focus();return}
+ store('kiri-mine',c);$('msave').textContent='作り直して上書き';
+ if(await upload(c))netMsg();
+};
+(function initMaker(){
+ const m=load('kiri-mine');
+ if(m){const c=clean(m);if(c){$('mn').value=c.name;$('mp').value=c.pat;$('mc').value=c.col;$('ms').value=c.style;$('mq').value=c.cry;$('msave').textContent='作り直して上書き'}}
+ preview();netMsg();
+})();
+refresh().then(()=>{const m=load('kiri-mine');if(net&&m&&!m.up&&clean(m))upload(clean(m))});
+setInterval(refresh,60000);
+
+function start(d){
+ const s=d&&d.S;
+ if(s&&d.scene==='field'){S=s;toField()}else toTitle();
+ requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>({S,scene}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
