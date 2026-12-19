@@ -1,0 +1,9 @@
+{
+  "name": "kiri-no-toudai",
+  "private": true,
+  "description": "霧の灯台 と まだ、なにものでもない（ブラウザゲーム）",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  }
+}

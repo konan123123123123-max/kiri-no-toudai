@@ -2,716 +2,1122 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>霧の灯台</title>
-<meta name="claude:search" content="霧に包まれた島を舞台にした、ブラウザで遊べる短いオリジナルRPG。村・森・遺跡・岬をドット絵のマップで歩き、コマンドバトルでレベルを上げ、道中の選択によって5種類のエンディングに分岐する。キーボードとタッチ操作の両方に対応した、レトロなゲーム機風の画面。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>まだ、なにものでもない</title>
+<meta name="description" content="高校2年の春から22歳の春まで。日常の選択で人生が分かれていく、モラトリアムの物語。">
+<meta name="theme-color" content="#2b2a3a">
 <style>
-:root{color-scheme:dark;--bg:#0f2f36;--panel:#14404a;--ink:#f3ead2;--mute:#a9c6c4;--acc:#ff7a5c;--lamp:#ffe7a3}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'DotGothic16',system-ui,sans-serif;overflow-x:clip}
-header{max-width:1120px;margin:0 auto;padding:28px 16px 6px}
-h1{font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0 0 6px;color:var(--lamp);font-weight:400}
-header p{margin:0;color:var(--mute)}
-main{max-width:1120px;margin:0 auto;padding:14px 16px 48px;display:grid;grid-template-columns:minmax(0,700px) minmax(0,1fr);gap:28px;align-items:start}
-@media(max-width:920px){main{grid-template-columns:minmax(0,1fr)}}
-.box{background:#0a2228;border:3px solid #2c6470;border-radius:12px;padding:10px;box-shadow:0 24px 60px #0009}
-#hud{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;padding:2px 6px 8px;min-height:32px;align-items:center}
-#hud b{color:var(--lamp);font-weight:400}
-#hud i{display:inline-block;width:56px;height:7px;margin-left:6px;vertical-align:middle;background:linear-gradient(var(--acc) 0 0) 0/var(--p) 100% no-repeat,#2a4a50}
-#hud .pl{margin-left:auto;color:var(--mute)}
-.screen{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:6px;background:#000}
-#cv{width:100%;height:100%;display:block;image-rendering:pixelated}
-#dlg{position:absolute;left:8px;right:8px;bottom:8px;background:#0b1d22f0;border:2px solid var(--lamp);border-radius:8px;padding:10px 12px;font-size:clamp(14px,2.6vw,17px);cursor:pointer;z-index:6;max-height:78%;overflow:auto}
-#who{color:var(--lamp);font-size:.9em}
-#txt{min-height:2.6em;white-space:pre-wrap}
-#dlg:not(.asking) #txt::after{content:' ▼';color:var(--acc);font-size:.8em}
-#opts{display:grid;gap:4px;margin-top:6px}
-#opts button{text-align:left;min-height:40px;padding:4px 10px;font-size:inherit}
-#opts button.on{border-color:var(--acc);background:#24505a}
-#opts button.on::before{content:'▶ ';color:var(--acc)}
-#battle{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;padding-top:5%;background:radial-gradient(ellipse at 50% 40%,#2f6670,#0b1d22 75%)}
-#ename{font-size:clamp(14px,2.6vw,18px)}
-#ebar{width:40%;height:8px;background:#2a4a50;margin:4px 0 6px}
-#ebar i{display:block;height:100%;background:var(--acc);transition:width .3s}
-#ecv{width:34%;image-rendering:pixelated}
-#ecv.hit{animation:hit .35s}
-#ecv.gone{opacity:0;transition:opacity .6s}
-.shake{animation:shake .3s}
-@keyframes hit{0%,100%{filter:none}30%{filter:brightness(3)}60%{filter:brightness(.6)}}
-@keyframes shake{25%{transform:translate(-5px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
-#title,#end{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px;background:linear-gradient(#0b1d2200,#0b1d22d9 60%)}
-#title h2,#end h2{font-weight:400;font-size:clamp(32px,7vw,52px);line-height:1.05;margin:0;color:var(--lamp);text-shadow:0 0 24px #ffe7a380}
-#title p,#end p{margin:0;color:var(--mute)}
-#toast{position:absolute;top:8px;left:8px;z-index:5;background:#0b1d22d0;border:1px solid var(--lamp);padding:2px 10px;border-radius:4px;font-size:14px;transition:opacity .6s}
-[hidden]{display:none!important}
-button{font:inherit;color:var(--ink);background:#1c4a54;border:2px solid #3a7d8a;border-radius:8px;cursor:pointer}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
-.big{min-height:50px;min-width:200px;padding:0 22px;font-size:17px}
-.ctrl{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;flex-wrap:wrap;user-select:none;-webkit-user-select:none}
-.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px;touch-action:none}
-.pad button{font-size:20px}
-.ab{display:flex;gap:10px;touch-action:manipulation}
-.ab button{width:84px;height:84px;border-radius:50%;font-size:15px}
-#ba{background:#8a3a2a;border-color:var(--acc)}
-aside{display:grid;gap:22px}
-aside h2{font-size:20px;font-weight:400;color:var(--lamp);margin:0 0 6px}
-aside ul{margin:0;padding-left:1.2em}
-aside li{margin:2px 0}
-#ends{list-style:none;padding:0;display:grid;gap:6px}
-#ends li{background:var(--panel);border-radius:6px;padding:8px 12px;display:flex;gap:10px}
-#ends li span{color:var(--mute)}
-#ends li.got{border-left:4px solid var(--acc)}
-kbd{font:inherit;background:#24505a;border-radius:4px;padding:0 6px}
-small,.note{color:var(--mute)}
-.note{margin:0 0 10px;font-size:15px}
-#mk label{display:grid;gap:2px;font-size:14px;color:var(--mute);margin-bottom:8px}
-#mk input,#mk select{font:inherit;font-size:16px;color:var(--ink);background:#0a2228;border:2px solid #3a7d8a;border-radius:6px;min-height:40px;padding:0 8px}
-#mk input:focus,#mk select:focus{outline:3px solid var(--lamp);outline-offset:1px}
-.mkrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
-#mkv{width:96px;height:96px;image-rendering:pixelated;background:radial-gradient(#2f6670,#0b1d22);border-radius:8px}
-#msave{width:100%;margin-top:4px;background:#8a3a2a;border-color:var(--acc)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{
+  --bg1:#3a2f45;--bg2:#d99aa8;--ink:#2a2530;--paper:#fbf8f3;--sub:#7a7080;--accent:#c4577a;--line:#e6dfd8;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","BIZ UDPMincho",serif;
+  --sans:"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Meiryo",system-ui,sans-serif;
+}
+body[data-season="0"]{--bg1:#3b3150;--bg2:#e6a7b8;--accent:#c4577a}
+body[data-season="1"]{--bg1:#123a52;--bg2:#5fb7c9;--accent:#1f7f9a}
+body[data-season="2"]{--bg1:#4a2a1c;--bg2:#d98c4e;--accent:#b5642a}
+body[data-season="3"]{--bg1:#161c33;--bg2:#7d8fb8;--accent:#4a5f99}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:linear-gradient(170deg,var(--bg1),var(--bg2));background-attachment:fixed;min-height:100%;transition:background .8s}
+#sky{position:fixed;inset:0;pointer-events:none;z-index:-1}
+#app{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.card{background:var(--paper);border-radius:14px;padding:18px 18px;margin:12px 0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:.2em 0 .5em}
+h1{font-size:1.9rem;letter-spacing:.08em}
+h2{font-size:1.3rem}
+h3{font-size:1.05rem}
+p{line-height:1.9;margin:.6em 0}
+.story p{font-family:var(--serif);font-size:1.04rem;line-height:2.05;margin:.9em 0}
+.sub{color:var(--sub);font-size:.88rem}
+.small{font-size:.82rem}
+button{font:inherit;cursor:pointer;border:none;border-radius:10px}
+.btn{display:block;width:100%;text-align:left;padding:13px 14px;margin:8px 0;background:#fff;border:1.5px solid var(--line);color:var(--ink);line-height:1.5;transition:transform .08s,border-color .2s}
+.btn:hover{border-color:var(--accent)}
+.btn:active{transform:scale(.99)}
+.btn.main{background:var(--accent);color:#fff;border-color:var(--accent);text-align:center;font-weight:600}
+.btn.ghost{background:transparent;text-align:center}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn .d{display:block;color:var(--sub);font-size:.8rem;margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+.top{display:flex;align-items:center;justify-content:space-between;color:#fff;padding:4px 4px 0;gap:8px}
+.top .when{font-family:var(--serif);font-size:1.15rem;letter-spacing:.05em;text-shadow:0 1px 6px rgba(0,0,0,.3)}
+.top .stage{font-size:.8rem;opacity:.9}
+.tabs{display:flex;gap:6px}
+.tab{background:rgba(255,255,255,.18);color:#fff;padding:7px 10px;font-size:.82rem;border-radius:8px}
+.tab.on{background:rgba(255,255,255,.9);color:var(--ink)}
+.bar{height:8px;background:#eee6df;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .6s}
+.stat{display:grid;grid-template-columns:6.5em 1fr 2.4em;align-items:center;gap:8px;margin:7px 0;font-size:.9rem}
+.stat b{font-weight:500}
+.stat span{text-align:right;color:var(--sub);font-size:.82rem}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;background:#f1ebe5;font-size:.8rem;margin:2px 3px 2px 0}
+.chip.up{background:#e2f1e6;color:#2d6b3f}
+.chip.down{background:#f6e3e3;color:#8a3a3a}
+input[type=text],textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
+label.opt{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;margin:4px 4px 4px 0;border:1.5px solid var(--line);border-radius:99px;background:#fff;cursor:pointer;font-size:.9rem}
+label.opt input{display:none}
+label.opt.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.log{border-left:2px solid var(--line);padding-left:12px;margin-left:4px}
+.log .y{font-family:var(--serif);font-weight:600;margin:14px 0 4px;margin-left:-19px;background:var(--paper);padding-left:4px}
+.log .e{font-size:.9rem;margin:6px 0;line-height:1.6}
+.log .e .s{color:var(--sub);font-size:.78rem;margin-right:6px}
+.person{display:flex;align-items:center;gap:12px;margin:10px 0}
+.person .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-size:1.1rem;flex:none}
+.person .info{flex:1}
+.person .nm{font-weight:600}
+.person .rl{font-size:.8rem;color:var(--sub)}
+.loading{text-align:center;padding:30px 0;color:var(--sub);font-family:var(--serif)}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--accent);animation:b 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
+.fade{animation:f .6s ease both}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(30,25,35,.92);color:#fff;padding:10px 16px;border-radius:10px;font-size:.86rem;z-index:9;max-width:92%;animation:f .3s both}
+.chapter{color:#fff;text-align:center;padding:48px 10px 30px}
+.chapter .big{font-family:var(--serif);font-size:2.2rem;letter-spacing:.2em;text-shadow:0 2px 12px rgba(0,0,0,.3)}
+.chapter .mid{font-family:var(--serif);margin-top:8px;opacity:.92}
+.chapter p{font-family:var(--serif);max-width:30em;margin:22px auto 0;line-height:2.1;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.title{color:#fff;text-align:center;padding:70px 10px 20px}
+.title h1{font-size:clamp(1.6rem,7vw,2.2rem);word-break:keep-all;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.title .tag{font-family:var(--serif);opacity:.9;line-height:2}
+.badge{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--accent);color:#fff;vertical-align:middle;margin-left:6px}
+.goal{border:1.5px dashed var(--accent);border-radius:10px;padding:10px 12px;font-family:var(--serif);margin:8px 0}
+.letter{background:#fffdf6;border:1px solid #eadfca;border-radius:6px;padding:16px;font-family:var(--serif);line-height:2.1;white-space:pre-wrap}
+.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ends div{border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:.85rem;min-height:64px}
+.ends div.got{border-color:var(--accent)}
+.ends div b{display:block;font-family:var(--serif);margin-bottom:2px}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .btn{margin:0;padding:11px 12px;font-size:.92rem}
+@media (max-width:420px){.acts{grid-template-columns:1fr}}
+.pill{display:inline-block;background:rgba(255,255,255,.22);color:#fff;border-radius:99px;padding:3px 10px;font-size:.78rem;margin-top:4px}
 </style>
 </head>
-<body>
-<header>
-<h1>霧の灯台</h1>
-<p>灯りの消えた島をめぐる、約15分の短いRPG。あなたの選択で、結末は5通りに分かれます。</p>
-</header>
-<main>
-<section>
-<div class="box">
-<div id="hud"></div>
-<div class="screen" id="screen">
-<canvas id="cv"></canvas>
-<div id="toast" hidden></div>
-<div id="battle" hidden><div id="ename"></div><div id="ebar"><i></i></div><canvas id="ecv" width="12" height="12"></canvas></div>
-<div id="dlg" hidden><div id="who"></div><div id="txt"></div><div id="opts"></div></div>
-<div id="title"><h2>霧の灯台</h2><p>― 選んだ道が、島の夜明けを決める ―</p><button class="big" id="bnew">はじめから</button><button class="big" id="bcont">つづきから</button></div>
-<div id="end" hidden><p id="endn"></p><h2 id="endt"></h2><p>ほかの選択をすると、ちがう結末になるかもしれません。</p><button class="big" id="bback">タイトルへもどる</button></div>
-</div>
-<div class="ctrl">
-<div class="pad"><span></span><button data-d="0" aria-label="上">▲</button><span></span><button data-d="3" aria-label="左">◀</button><span></span><button data-d="1" aria-label="右">▶</button><span></span><button data-d="2" aria-label="下">▼</button><span></span></div>
-<div class="ab"><button id="bb">どうぐ</button><button id="ba">しらべる<br>決定</button></div>
-</div>
-</div>
-</section>
-<aside>
-<div>
-<h2>あそびかた</h2>
-<ul>
-<li>移動：矢印キー / WASD / 画面の十字ボタン</li>
-<li>話す・調べる・決定：<kbd>Z</kbd> <kbd>Enter</kbd> <kbd>Space</kbd>。人や扉にぶつかっても話せます</li>
-<li>どうぐ・ステータス：<kbd>X</kbd></li>
-<li>宿屋で休むと回復して記録。エリアを移るときも自動で記録します</li>
-</ul>
-</div>
-<div>
-<h2>見つけたエンディング <small id="endc"></small></h2>
-<ul id="ends"></ul>
-</div>
-<div id="mk">
-<h2>自分の敵をつくる</h2>
-<p class="note">1台に1体まで（作り直すと上書き）。オンラインで遊んでいるときは、みんなが作った敵が森・遺跡・岬にときどき出てきます。強さはそのときのソラのレベルに合わせて決まります。</p>
-<div class="mkrow"><canvas id="mkv" width="12" height="12"></canvas>
-<div class="mkf">
-<label>名前（10文字まで）<input id="mn" maxlength="10" autocomplete="off" placeholder="例：くもりネコ"></label>
-<label>すがた<select id="mp"><option value="slime">スライム</option><option value="bat">コウモリ</option><option value="wolf">けもの</option><option value="wisp">ひとだま</option><option value="golem">ゴーレム</option></select></label>
-<label>色<select id="mc"><option value="0">赤</option><option value="1">緑</option><option value="2">青</option><option value="3">紫</option><option value="4">黄</option><option value="5">白</option></select></label>
-<label>タイプ<select id="ms"><option value="0">バランス</option><option value="1">こうげき型</option><option value="2">ぼうぎょ型</option></select></label>
-</div></div>
-<label>登場セリフ（30文字まで）<input id="mq" maxlength="30" autocomplete="off" placeholder="例：にゃーん、霧はわたさない！"></label>
-<button id="msave" class="big">この敵で決定</button>
-<p id="mstat" class="note"></p>
-</div>
-<div>
-<h2>ヒント</h2>
-<p style="margin:0">森で出会うもの、遺跡に残された言葉、そして誰と話すか。寄り道が結末を変えます。</p>
-</div>
-</aside>
-</main>
+<body data-season="0">
+<canvas id="sky"></canvas>
+<div id="app"></div>
 <script>
-{
-const $=i=>document.getElementById(i);
-const T=16,W=16,H=12,DX=[0,1,0,-1],DY=[-1,0,1,0];
-const cv=$('cv'),cx=cv.getContext('2d');cv.width=W*T;cv.height=H*T;
-const BLOCK='T~#RWDL';
-const NEED=[0,10,28,55,90,135,190,260,340,430];
-
-const MAPS={
- village:{name:'小灯島の村',fog:.12,enc:0,rows:[
- 'TTTTTTTTTTTTTTTT',
- 'T..f....,......T',
- 'T.RRR...,..RRR.T',
- 'T.WDW...,..WDW.T',
- 'T.......,......T',
- 'T,,,,,,,,,,,,,,,',
- 'T.......,......T',
- 'T.RRR...,...f..T',
- 'T.WDW...,......T',
- 'T.......,..~~~~T',
- 'Tsssssss,ss~~~~T',
- '~~~~~~~~~~~~~~~~'],
- exits:[{x:15,y:5,to:'forest',tx:1,ty:5,bx:14,by:5,need:()=>S.f.master?null:'（まずは師匠の様子を見に行こう。家は左上だ）'}]},
- forest:{name:'霧の森',fog:.22,enc:.11,mobs:['slime','bat','slime','bat','wolf'],rows:[
- 'TTTTTTTT,TTTTTTT',
- 'T..T....,...T..T',
- 'T.....T.,,.....T',
- 'T.TT....T,..TT.T',
- 'T.......,,.....T',
- ',,,,,,,,,......T',
- 'T..T......T....T',
- 'T......TT....T.T',
- 'T.T..f.......f.T',
- 'T....T....T....T',
- 'TT.......TT...TT',
- 'TTTTTTTTTTTTTTTT'],
- exits:[{x:0,y:5,to:'village',tx:14,ty:5},{x:8,y:0,to:'ruins',tx:8,ty:10}]},
- ruins:{name:'古い遺跡',fog:.18,enc:.09,mobs:['wolf','wisp','bat','wisp'],rows:[
- '#######r########',
- '#rrrrrrrrrrrrrr#',
- '#r#..#rrrr#..#r#',
- '#rrrrrrrrrrrrrr#',
- '#r....rrrr....r#',
- '#rrrrrrrrrrrrrr#',
- '#..#rrrrrrrr#..#',
- '#rrrrrr..rrrrrr#',
- '#.rrrrrrrrrrrr.#',
- '#..rrrrrrrrrr..#',
- '#....rrrrrr....#',
- '########r#######'],
- exits:[{x:8,y:11,to:'forest',tx:8,ty:1},{x:7,y:0,to:'cape',tx:7,ty:10}]},
- cape:{name:'灯台の岬',fog:.28,enc:.06,mobs:['wolf','wisp'],rows:[
- '~~~~~~~~~~~~~~~~',
- '~~~~~~LLL~~~~~~~',
- '~~~~~sLDLs~~~~~~',
- '~~~~ss,,,ss~~~~~',
- '~~~sss,sssss~~~~',
- '~~~ss.,..sss~~~~',
- '~~ss..,....ss~~~',
- '~~s...,.....s~~~',
- '~~s..,,.....s~~~',
- '~~ss.,.....ss~~~',
- '~~~ss,,..ss~~~~~',
- '~~~~~~~,~~~~~~~~'],
- exits:[{x:7,y:11,to:'ruins',tx:7,ty:1}]}
+'use strict';
+/* ========= 基本データ ========= */
+const SEASONS=['春','夏','秋','冬'];
+const LAST_CH=23; // 0=高2春 … 23=6年目の冬。その次が22歳の春（エンディング）
+const STATS=['study','body','create','social','self','money','calm'];
+const STAT_JA={study:'学力',body:'体力',create:'創造性',social:'人づきあい',self:'自己理解',money:'お金',calm:'心の余裕'};
+const INTS=['music','art','write','tech','science','sport','care','teach','cook','nature','business','world'];
+const INT_JA={music:'音楽',art:'絵・写真・映像',write:'文章・物語',tech:'ものづくり・プログラミング',science:'科学・研究',sport:'スポーツ',care:'人を支える',teach:'教える・育てる',cook:'料理・食',nature:'自然・生きもの',business:'お店・企画',world:'海外・旅'};
+const GOAL_TPL={music:'音楽で、誰かの心を動かしたい',art:'目に映るものを、形にして残したい',write:'言葉で、誰かの物語を書きたい',tech:'ものをつくって、誰かの不便をなくしたい',science:'まだ誰も知らないことを確かめたい',sport:'からだを使って、自分の限界の先を見たい',care:'困っている人のそばにいられる人になりたい',teach:'誰かが育っていくのを手伝いたい',cook:'食べることで、人を元気にしたい',nature:'生きものや自然と関わって生きたい',business:'人が集まる場所をつくりたい',world:'知らない世界を、自分の目で見たい'};
+const PRONS=['私','僕','俺','うち','自分'];
+const TRAITS={
+  '慎重':{study:10,calm:5,social:-5},
+  '行動派':{body:10,social:5,calm:-5},
+  'のんびり':{calm:15,study:-5},
+  '負けず嫌い':{study:5,body:5,calm:-5},
+  '人見知り':{create:10,social:-10,self:5},
 };
-
-const PAT={
- slime:['............','............','.....aa.....','....aaaa....','...aaaaaa...','..aabaabaa..','..aacaacaa..','.aaaaaaaaaa.','.aaaaddaaaa.','aaaaaaaaaaaa','.aaaaaaaaaa.','............'],
- bat:['............','............','a....bb....a','aa..bbbb..aa','aaabbcbcbaaa','aaaabbbbaaaa','.aa.bbbb.aa.','.a...bb...a.','.....b.b....','............','............','............'],
- wolf:['............','.a.a........','.aaa........','aacaa.......','aaaaaaaaa..a','.aaaaaaaaaa.','..aaaaaaaa..','..aaaaaaaa..','..a.a..a.a..','..a.a..a.a..','............','............'],
- wisp:['.....e......','....eee.....','...ebbbe....','...bbbbb....','..bbcbcbb...','..bbbbbbb...','...bbdbb....','....bbb.....','...a.a.a....','..a.a.a.a...','............','............'],
- golem:['...gggggg...','..gggggggg..','..ggeggegg..','..gggggggg..','.gggggggggg.','gghggggggghg','gg.gggggg.gg','gg.gggggg.gg','...gggggg...','...gg..gg...','...gg..gg...','..ggg..ggg..'],
- child:['............','............','............','...a....a...','...aa..aa...','...aaaaaa...','..aabaabaa..','..aacaacaa..','..aaaaaaaa..','...aaaaaa...','............','............'],
- mio:['....hhhh....','...hhhhhh...','..hhffffhh..','..hfcffcfh..','..hhffffhh..','.hhh.ff.hhh.','.h.aaaaaa.h.','...aaaaaa...','..aaaaaaaa..','.aaaaaaaaaa.','aaaa.aa.aaaa','a.a..a...a.a']
+const FAMILIES={
+  '両親と弟':{p:'母さん',role:'両親と弟'},
+  '母とふたり':{p:'母さん',role:'母とふたり暮らし'},
+  '父とふたり':{p:'父さん',role:'父とふたり暮らし'},
+  '祖母の家で':{p:'ばあちゃん',role:'祖母の家で暮らしている'},
 };
-const MOBS={
- slime:{name:'霧スライム',mhp:14,atk:7,def:2,exp:4,g:5,fog:1,pat:'slime',pal:{a:'#cfe3e6',b:'#fff',c:'#23343a',d:'#7a9ba1'}},
- bat:{name:'霧コウモリ',mhp:12,atk:9,def:1,exp:5,g:6,fog:1,pat:'bat',pal:{a:'#8fa9b8',b:'#5d7686',c:'#ff7a5c'}},
- wolf:{name:'霧オオカミ',mhp:24,atk:12,def:4,exp:9,g:10,fog:1,pat:'wolf',pal:{a:'#b8c9cf',c:'#ff7a5c'},sp:'かみつき'},
- wisp:{name:'迷い灯',mhp:26,atk:14,def:5,exp:12,g:14,pat:'wisp',pal:{e:'#fff6c8',b:'#ffd56b',c:'#5a3d10',d:'#c9822a',a:'#ffe7a3'}},
- child:{name:'霧の子',mhp:10,atk:3,def:0,exp:15,g:0,fog:1,pat:'child',pal:{a:'#e4f2f4',b:'#fff',c:'#3a5a66'}},
- golem:{name:'遺跡の番人',mhp:85,atk:17,def:8,exp:40,g:50,boss:1,pat:'golem',pal:{g:'#8d8a80',e:'#ffd56b',h:'#6b675e'},sp:'石のこぶし'},
- mio:{name:'霧の主ミオ',mhp:180,atk:21,def:8,exp:0,g:0,boss:1,fog:1,pat:'mio',pal:{h:'#e8f4f6',f:'#bfe0e8',c:'#1d5d78',a:'#d6ecf0'},sp:'深霧の波',half:'……人の子よ。なぜ、そこまでして灯を求める。'}
+const CAST={
+  minato:{name:'湊',role:'幼なじみ。ギター好き、実家は酒屋',v:50,col:'#d27a3c',met:true},
+  nanami:{name:'七海',role:'同級生。医学部志望の優等生',v:25,col:'#4f7fbf',met:true},
+  aoi:{name:'葵',role:'転校生。フィルムカメラを持っている',v:8,col:'#7a5fae',met:true},
+  haruka:{name:'遥先輩',role:'部活の先輩',v:35,col:'#3b9a7a',met:true},
+  mori:{name:'森先生',role:'担任',v:30,col:'#8a7a5a',met:true},
+  taiga:{name:'大河さん',role:'喫茶店「灯」の店長',v:10,col:'#a35b4f',met:false},
+  family:{name:'家族',role:'',v:55,col:'#c4577a',met:true},
 };
-const ENDS=[{id:'light',t:'灯の帰還'},{id:'true',t:'海と灯の約束'},{id:'dark',t:'灯のない夜明け'},{id:'king',t:'霧の王'},{id:'escape',t:'霧の向こうへ'}];
+const SEEDS=['思いがけない出会い','小さな失敗','家族との会話','誰かの夢を聞く','お金のこと','SNSで誰かと比べてしまう','大切な人との別れ','自分の得意に気づく','雨の日','誰かに頼られる','ついた嘘','昔の友だちからの連絡','知らない街','夜のコンビニ','言葉にできない気持ち','がんばりすぎ','誰かの挫折','小さな成功','季節の行事','将来を聞かれる','一人の時間','本や映画との出会い','言えなかった本音','守れなかった約束','誰かの秘密','初めての経験','うらやましい人','やめたいこと'];
 
-const COLS=['#ff7a5c','#7fd17a','#6fb6ff','#c99bff','#ffd56b','#eef4f6'];
-const MAIN={slime:'a',bat:'a',wolf:'a',wisp:'b',golem:'g'};
-const BASEPAL={slime:'slime',bat:'bat',wolf:'wolf',wisp:'wisp',golem:'golem'};
-let net=null,others=[];
-function clean(d){
- if(!d)return null;const name=String(d.name||'').trim().slice(0,10);if(!name)return null;
- const pat=MAIN[d.pat]?d.pat:'slime',col=Math.min(5,Math.max(0,d.col|0)),style=Math.min(2,Math.max(0,d.style|0));
- return{name,pat,col,style,cry:String(d.cry||'').slice(0,30)};
-}
-function palOf(c){const p={...MOBS[BASEPAL[c.pat]].pal};p[MAIN[c.pat]]=COLS[c.col];return p}
-function customMob(c){
- const L=S.lv,k=[[1,1,1],[.8,1.35,.8],[1.4,.85,1.4]][c.style];
- return{name:c.name,mhp:Math.round((16+L*6)*k[0]),atk:Math.round((7+L*2.4)*k[1]),def:Math.round((2+L*1.2)*k[2]),exp:6+L*3,g:8+L*2,pat:c.pat,pal:palOf(c),cry:c.cry,custom:1,sp:c.style===1?'ぜんりょくアタック':null};
-}
-let S=null,busy=false,mv=null,held=null,scene='title';
-const fresh=()=>({map:'village',x:8,y:4,dir:2,lv:1,exp:0,hp:30,mhp:30,mp:10,mmp:10,atk:8,def:4,g:20,herb:0,f:{}});
-function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-const save=()=>store('kiri-save',S);
-const gotEnds=()=>load('kiri-ends')||[];
-
-/* ---------- 会話 ---------- */
-const dlg=$('dlg'),who=$('who'),txt=$('txt'),opts=$('opts');
-let D=null,typer=null;
-function head(name){dlg.hidden=false;who.textContent=name||'';who.hidden=!name;opts.innerHTML='';clearInterval(typer)}
-function say(name,text,o={}){
- return new Promise(res=>{
-  head(name);dlg.classList.remove('asking');
-  const d={type:'say',res,full:text,typing:true,auto:o.auto};D=d;
-  let i=0;txt.textContent='';
-  typer=setInterval(()=>{i+=2;txt.textContent=text.slice(0,i);if(i>=text.length)done(d)},30);
- });
-}
-function done(d){clearInterval(typer);txt.textContent=d.full;d.typing=false;if(d.auto)d.timer=setTimeout(()=>{if(D===d)advance()},d.auto)}
-function advance(){
- if(!D||D.type!=='say')return;
- if(D.typing){done(D);return}
- clearTimeout(D.timer);const r=D.res;D=null;r();
-}
-function ask(name,text,list){
- return new Promise(res=>{
-  head(name);txt.textContent=text||'';dlg.classList.add('asking');
-  D={type:'ask',res,sel:0,n:list.length};
-  opts.innerHTML=list.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
-  [...opts.children].forEach(b=>b.onclick=ev=>{ev.stopPropagation();pick(+b.dataset.i)});
-  mark();
- });
-}
-function mark(){[...opts.children].forEach((b,i)=>b.classList.toggle('on',i===D.sel))}
-function pick(i){if(!D||D.type!=='ask')return;const r=D.res;D=null;opts.innerHTML='';r(i)}
-const narr=t=>say('',t);
-dlg.onclick=()=>advance();
-
-async function run(fn){
- if(busy)return;busy=true;held=null;
- try{await fn()}catch(e){console.error(e)}
- busy=false;if(scene==='field')dlg.hidden=true;hud();
-}
-
-/* ---------- 表示 ---------- */
-function hud(){
- if(!S){$('hud').innerHTML='';return}
- $('hud').innerHTML=`<b>Lv ${S.lv}</b><span>HP ${S.hp}/${S.mhp}<i style="--p:${S.hp/S.mhp*100}%"></i></span><span>MP ${S.mp}/${S.mmp}</span><span>${S.g}G</span><span>やくそう ${S.herb}</span><span class="pl">${MAPS[S.map].name}</span>`;
-}
-let toastT;
-function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.hidden=true,600)},1400)}
-function renderEnds(){
- const g=gotEnds();
- $('ends').innerHTML=ENDS.map((e,i)=>`<li class="${g.includes(e.id)?'got':''}"><span>${i+1}</span>${g.includes(e.id)?e.t:'？？？'}</li>`).join('');
- $('endc').textContent=`${ENDS.filter(e=>g.includes(e.id)).length} / ${ENDS.length}`;
-}
-
-const tileAt=(m,x,y)=>MAPS[m].rows[y][x];
-function drawTile(m,c,x,y,t){
- const X=x*T,Y=y*T,h=(x*7+y*13)%5;
- const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
- switch(c){
-  case '.':case 'f':case 'T':
-   R(m==='ruins'?'#4f6b4a':'#3f6e4b',0,0,16,16);
-   if(h===1)R('#4c7d57',3,5,2,1);if(h===3)R('#4c7d57',10,11,2,1);
-   if(c==='f'){R('#ff7a5c',4,4,2,2);R('#ffe7a3',10,9,2,2);R('#ff7a5c',7,12,2,2)}
-   if(c==='T'){R('#5a3d28',7,10,3,5);R('#1f4a33',2,1,12,10);R('#2b5e40',4,2,6,4);R('#173b29',2,9,12,2)}
-   break;
-  case ',':R('#b89b6c',0,0,16,16);if(h===2)R('#a3875a',5,6,2,2);if(h===4)R('#a3875a',11,12,2,1);break;
-  case 's':R('#d9c48f',0,0,16,16);if(h===0)R('#c7b07a',8,4,2,1);break;
-  case '~':{R('#1d5d78',0,0,16,16);const o=Math.floor(t/450+x*.7+y)%4;R('#3f86a1',o*3,4+(y%2)*6,5,1);break}
-  case '#':R('#5d6266',0,0,16,16);R('#4a4e52',0,7,16,1);R('#4a4e52',7,0,1,7);R('#4a4e52',3,8,1,8);R('#4a4e52',12,8,1,8);break;
-  case 'r':R('#8a8478',0,0,16,16);R('#7a7468',0,15,16,1);R('#7a7468',15,0,1,16);if(h===2)R('#6f6a5f',4,6,3,1);break;
-  case 'R':R('#a8452f',0,0,16,16);R('#8c3624',0,5,16,1);R('#8c3624',0,11,16,1);break;
-  case 'W':R('#d8c8a8',0,0,16,16);R('#5a7d8c',4,4,8,6);R('#ffe7a3',5,5,3,2);break;
-  case 'D':
-   if(m==='cape'){R('#eee8dc',0,0,16,16);R('#ff7a5c',0,4,16,3);R('#4a3020',4,7,8,9)}
-   else{R('#d8c8a8',0,0,16,16);R('#6b4226',3,2,10,14);R('#ffd56b',10,9,2,2)}
-   break;
-  case 'L':
-   R('#1d5d78',0,0,16,16);
-   if(y===1){R('#3a4a50',1,10,14,6);R(S&&S.f.lit?'#ffe7a3':'#2a3a40',3,3,10,8);R('#ff7a5c',2,0,12,3)}
-   else{R('#eee8dc',0,0,16,16);R('#ff7a5c',0,4,16,3)}
-   break;
- }
-}
-function person(x,y,c,dir){
- const X=Math.round(x*T),Y=Math.round(y*T);
- const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
- R('rgba(0,0,0,.25)',3,14,10,2);
- R(c.body,4,8,8,6);R('#3a2a20',5,14,2,2);R('#3a2a20',9,14,2,2);
- R('#f2c9a0',4,2,8,6);R(c.hair,4,1,8,3);
- if(dir===0)R(c.hair,4,1,8,7);
- else if(dir===2){R('#23343a',6,5,1,2);R('#23343a',9,5,1,2)}
- else if(dir===1){R(c.hair,4,1,3,6);R('#23343a',10,5,1,2)}
- else{R(c.hair,9,1,3,6);R('#23343a',5,5,1,2)}
-}
-function drawEnt(e,t){
- const X=e.x*T,Y=e.y*T;
- const R=(col,a,b,w,hh)=>{cx.fillStyle=col;cx.fillRect(X+a,Y+b,w,hh)};
- if(e.k==='npc')person(e.x,e.y,e.look,2);
- if(e.k==='sign'){R('#5a3d28',7,8,2,8);R('#b89b6c',2,3,12,6);R('#7a5a38',4,5,8,1)}
- if(e.k==='book'){R('#6f6a5f',3,8,10,8);R('#8a8478',2,7,12,2);R('#7a3b2a',4,4,8,4);R('#ffe7a3',8,4,1,4)}
- if(e.k==='child'){const b=Math.floor(t/300)%2;R('rgba(255,255,255,.35)',2,4-b,12,11);R('#e4f2f4',4,7-b,8,7);R('#e4f2f4',4,5-b,2,2);R('#e4f2f4',10,5-b,2,2);R('#3a5a66',6,9-b,1,1);R('#3a5a66',9,9-b,1,1)}
- if(e.k==='golem'){R('rgba(0,0,0,.3)',1,14,14,2);R('#8d8a80',3,1,10,13);R('#6b675e',1,5,2,7);R('#6b675e',13,5,2,7);const g=Math.floor(t/500)%2?'#ffd56b':'#c9822a';R(g,5,4,2,2);R(g,9,4,2,2)}
-}
-function fog(m,t,boost=0){
- const a=MAPS[m].fog+boost;if(!a)return;
- for(let i=0;i<6;i++){
-  const span=W*T+160,dirn=i%2?1:-1;
-  const x=((t/70*dirn*(.5+i*.18)+i*97)%span+span)%span-80,y=(i*53+24)%(H*T);
-  const g=cx.createRadialGradient(x,y,0,x,y,80);
-  g.addColorStop(0,`rgba(232,244,246,${a*1.6})`);g.addColorStop(1,'rgba(232,244,246,0)');
-  cx.fillStyle=g;cx.fillRect(x-80,y-80,160,160);
- }
- cx.fillStyle=`rgba(220,236,240,${a*.6})`;cx.fillRect(0,0,W*T,H*T);
-}
-function sprite(c,p,pal){
- const g=c.getContext('2d');g.clearRect(0,0,12,12);
- p.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));
-}
-
-/* ---------- 移動 ---------- */
-function ents(){
- const m=S.map,F=S.f,L=[];
- if(m==='village')L.push({x:3,y:3,k:'door',on:evMaster},{x:12,y:3,k:'door',on:evInn},{x:3,y:8,k:'door',on:evShop},
-  {x:6,y:6,k:'npc',look:{hair:'#7a3b2a',body:'#ffd56b'},on:evMina},{x:9,y:10,k:'npc',look:{hair:'#555',body:'#3f7fa0'},on:evFisher});
- if(m==='forest'){L.push({x:9,y:5,k:'sign',on:()=>narr('立て札「北：古い遺跡（その先、灯台の岬）　西：村」')});if(!F.child)L.push({x:13,y:8,k:'child',on:evChild})}
- if(m==='ruins'){L.push({x:2,y:4,k:'book',on:evDiary});if(!F.golem)L.push({x:7,y:1,k:'golem',on:evGolem})}
- if(m==='cape')L.push({x:7,y:2,k:'door',on:evTower});
- return L;
-}
-const entAt=(x,y)=>ents().find(e=>e.x===x&&e.y===y);
-function tryMove(d){
- if(scene!=='field'||busy||mv)return;
- S.dir=d;const nx=S.x+DX[d],ny=S.y+DY[d];
- if(nx<0||ny<0||nx>=W||ny>=H)return;
- const e=entAt(nx,ny);if(e){run(e.on);return}
- if(BLOCK.includes(tileAt(S.map,nx,ny)))return;
- mv={fx:S.x,fy:S.y,t0:performance.now()};S.x=nx;S.y=ny;
-}
-function onStep(){
- const m=MAPS[S.map],ex=m.exits.find(e=>e.x===S.x&&e.y===S.y);
- if(ex){
-  const no=ex.need&&ex.need();
-  if(no){run(async()=>{await say('ソラ',no);S.x=ex.bx;S.y=ex.by});return}
-  S.map=ex.to;S.x=ex.tx;S.y=ex.ty;save();hud();toast(MAPS[S.map].name);return;
- }
- if(m.enc&&tileAt(S.map,S.x,S.y)!==','&&Math.random()<m.enc){
-  if(net&&others.length&&Math.random()<.25){const c=others[Math.floor(Math.random()*others.length)];run(()=>battle(customMob(c)));return}
-  const id=m.mobs[Math.floor(Math.random()*m.mobs.length)];run(()=>battle(id));
- }
-}
-function action(){
- if(scene!=='field'||busy||mv)return;
- const e=entAt(S.x+DX[S.dir],S.y+DY[S.dir]);if(e)run(e.on);
-}
-function menu(){
- if(scene!=='field'||busy||mv)return;
- run(async()=>{
-  const nx=NEED[S.lv]!=null?`（次のLvまで ${NEED[S.lv]-S.exp}）`:'';
-  const c=await ask('',`ソラ　Lv${S.lv}　HP ${S.hp}/${S.mhp}　MP ${S.mp}/${S.mmp}\nこうげき ${S.atk}　まもり ${S.def}　経験値 ${S.exp}${nx}`,[`やくそうを使う（のこり${S.herb}）`,'とじる']);
-  if(c===0){
-   if(S.herb<1)await narr('やくそうを持っていない。');
-   else if(S.hp>=S.mhp)await narr('HPは満タンだ。');
-   else{S.herb--;const h=Math.min(S.mhp-S.hp,25+S.lv*4);S.hp+=h;hud();await narr(`やくそうを使った。HPが ${h} 回復した。`)}
+/* ========= ユーティリティ ========= */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app');
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function el(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs)for(const k in attrs){
+    if(k==='on')for(const ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);
+    else if(k==='class')e.className=attrs[k];
+    else if(k==='style')e.style.cssText=attrs[k];
+    else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]===true?'':attrs[k]);
   }
- });
+  for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)));}
+  return e;
 }
+function paras(text,cls='story'){const d=el('div',{class:cls});String(text||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).forEach(t=>d.append(el('p',null,t)));return d;}
+function toast(t,ms=3200){const d=el('div',{class:'toast'},t);document.body.append(d);setTimeout(()=>d.remove(),ms);}
+function btn(label,fn,opt={}){return el('button',{class:'btn'+(opt.main?' main':'')+(opt.ghost?' ghost':''),disabled:opt.disabled,on:{click:fn}},label,opt.desc?el('span',{class:'d'},opt.desc):null);}
 
-/* ---------- 戦闘 ---------- */
-const dmg=(a,d)=>Math.max(1,Math.round((a-d/2)*(.85+Math.random()*.3)));
-function ebar(E){$('ebar').firstChild.style.width=Math.max(0,E.hp/E.mhp*100)+'%'}
-function fx(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
-async function gainExp(n){
- S.exp+=n;
- while(NEED[S.lv]!=null&&S.exp>=NEED[S.lv]){
-  S.lv++;S.mhp+=8;S.mmp+=3;S.atk+=3;S.def+=2;S.hp=S.mhp;S.mp=S.mmp;hud();
-  await say('',`レベルが ${S.lv} にあがった！ 力がみなぎり、HPとMPが回復した。`,{auto:1300});
- }
-}
-async function battle(id,o={}){
- const E=typeof id==='string'?{...MOBS[id]}:id;E.hp=E.mhp;if(o.buff)E.atk+=o.buff;
- const ec=$('ecv');ec.classList.remove('gone');
- $('battle').hidden=false;$('ename').textContent=E.name;sprite(ec,PAT[E.pat],E.pal);ebar(E);
- await say('',`${E.name}があらわれた！`+(E.custom?'\n（だれかが作った敵だ）':''),{auto:900});
- if(E.cry)await say(E.name,E.cry,{auto:1400});
- let res;
- for(;;){
-  hud();
-  const list=['たたかう','灯火の術（MP4）',`やくそう（のこり${S.herb}）`];if(!E.boss)list.push('にげる');
-  const c=await ask('',`${E.name}　どうする？`,list);
-  if(c===1&&S.mp<4){await say('','MPがたりない！',{auto:600});continue}
-  if(c===2&&S.herb<1){await say('','やくそうを持っていない！',{auto:600});continue}
-  if(c===0){const d=dmg(S.atk,E.def);E.hp-=d;fx(ec,'hit');ebar(E);await say('',`ソラのこうげき！ ${E.name}に ${d} のダメージ！`,{auto:700})}
-  if(c===1){S.mp-=4;const d=Math.round(S.atk*1.6*(E.fog?1.3:1)*(.9+Math.random()*.2));E.hp-=d;fx(ec,'hit');ebar(E);hud();
-   await say('',`灯火の術！ まぶしい光が${E.name}をつつむ。${d} のダメージ！`+(E.fog?'\n霧の体によく効いている。':''),{auto:900})}
-  if(c===2){S.herb--;const h=Math.min(S.mhp-S.hp,25+S.lv*4);S.hp+=h;hud();await say('',`やくそうを使った。HPが ${h} 回復した。`,{auto:700})}
-  if(c===3){if(Math.random()<.65){await say('','うまく逃げきれた。',{auto:600});res='run';break}await say('','逃げられなかった！',{auto:600})}
-  if(E.hp<=0){
-   ec.classList.add('gone');
-   await say('',`${E.name}をたおした！`+(E.exp?`\n経験値 ${E.exp}`:'')+(E.g?`・${E.g}G を手に入れた。`:''),{auto:900});
-   S.g+=E.g;await gainExp(E.exp);res='win';break;
+/* ========= 保存 ========= */
+const DEV=(()=>{let d=localStorage.getItem('mada-dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('mada-dev',d);}return d;})();
+const SLOTS=3;
+let slot=0;
+let S=null; // いまの人生
+let aiReady=false;
+const cfg=Object.assign({ai:true},JSON.parse(localStorage.getItem('mada-cfg')||'{}'));
+function saveCfg(){localStorage.setItem('mada-cfg',JSON.stringify(cfg));}
+function save(){if(S)localStorage.setItem('mada-save-'+slot,JSON.stringify(S));}
+function load(i){try{return JSON.parse(localStorage.getItem('mada-save-'+i)||'null');}catch(e){return null;}}
+function endsGot(){try{return JSON.parse(localStorage.getItem('mada-ends')||'{}');}catch(e){return {};}}
+
+/* ========= 状態のことば ========= */
+const year=ch=>Math.floor(ch/4);
+const season=ch=>ch%4;
+const age=ch=>16+year(ch);
+function T(s){return String(s).replace(/\{I\}/g,S.pron).replace(/\{N\}/g,S.name).replace(/\{P\}/g,FAMILIES[S.family].p);}
+function pathYear(){return Math.floor((S.ch-S.pathStart)/4)+1;}
+function stage(){
+  const y=year(S.ch);
+  if(y===0)return '高校2年';
+  if(y===1)return '高校3年';
+  const py=pathYear();
+  switch(S.path){
+    case 'uni':return `大学${py}年`+(S.after?{job:'（就職が決まった）',grad:'（大学院へ進む）',startup:'（起業の準備中）',abroad:'（留学の準備中）',search:'（卒業後は未定）'}[S.after]:'');
+    case 'senmon':return `専門学校${py}年`;
+    case 'work':return `社会人${py}年目`;
+    case 'ronin':return '浪人生';
+    case 'gap':return 'フリーター（模索中）';
+    case 'free':return 'フリーランス';
+    case 'abroad':return '海外で暮らしている';
   }
-  if(E.half&&!E.said&&E.hp<E.mhp/2){E.said=1;await say(E.name,E.half)}
-  const sp=E.sp&&Math.random()<.3,d=Math.round(dmg(E.atk,S.def)*(sp?1.5:1));
-  S.hp=Math.max(0,S.hp-d);fx($('screen'),'shake');hud();
-  await say('',(sp?`${E.name}の${E.sp}！`:`${E.name}のこうげき！`)+` ソラは ${d} のダメージ！`,{auto:800});
-  if(S.hp<=0){res='lose';break}
- }
- if(res==='lose')await narr('ソラはたおれてしまった……');
- $('battle').hidden=true;
- if(res==='lose'){
-  S.hp=S.mhp;S.mp=S.mmp;S.g=Math.floor(S.g/2);S.map='village';S.x=12;S.y=4;S.dir=2;hud();
-  await narr('……気がつくと、宿屋のベッドの上だった。（お金が半分になった）');save();
- }
- return res;
+  return '';
 }
+function when(ch=S.ch){return `${stage()}の${SEASONS[season(ch)]}`;}
+function topInts(n=3){return INTS.slice().sort((a,b)=>S.interests[b]-S.interests[a]).slice(0,n);}
+function relList(){return Object.entries(S.rel).filter(([k,r])=>r.met);}
+function friendKeys(){return relList().map(([k])=>k).filter(k=>!['family','mori','taiga'].includes(k));}
+function bestFriend(){const l=relList().filter(([k])=>k!=='family').sort((a,b)=>b[1].v-a[1].v);return l[0]?l[0][1]:null;}
 
-/* ---------- イベント ---------- */
-async function intro(){
- await narr('小灯島（ことうじま）。百年のあいだ、岬の灯台が守ってきた小さな島。');
- await narr('三日前、その灯台の火が、ふっと消えた。');
- await narr('島は白い霧に包まれ、霧から生まれた獣が森をうろつきはじめた。');
- await narr('あなたは灯台守の見習い、ソラ。');
- await say('ソラ','（寝こんでいる師匠の様子を見に行こう。家は村の左上だ）');
+/* ========= 変化を当てる ========= */
+function apply(fx){
+  const out=[];
+  if(!fx)return out;
+  if(fx.e)for(const k in fx.e){if(!(k in S.stats))continue;const d=fx.e[k];if(!d)continue;S.stats[k]=clamp(S.stats[k]+d,0,100);out.push([STAT_JA[k],d]);}
+  if(fx.i){for(let j=0;j<fx.i.length;j+=2){const k=fx.i[j],d=fx.i[j+1];if(k in S.interests&&d){S.interests[k]=clamp(S.interests[k]+d,0,100);out.push([INT_JA[k],d]);}}}
+  if(fx.r){for(let j=0;j<fx.r.length;j+=2){const k=fx.r[j],d=fx.r[j+1];const r=S.rel[k];if(r&&d){r.met=true;r.v=clamp(r.v+d,0,100);out.push([r.name,d,'rel']);}}}
+  if(fx.f)Object.assign(S.flags,fx.f);
+  return out;
 }
-async function evMaster(){
- const F=S.f,n='ゲン師匠';
- if(!F.master){
-  await say(n,'おお、ソラか……ゴホッ。この体では、もう塔には登れん。');
-  await say(n,'灯台の火を戻すには、岬の塔のてっぺんで「灯火の核」に火を入れ直すしかない。');
-  await say(n,'岬へは東の森を抜け、北の古い遺跡を通ることになる。霧の獣に気をつけるんじゃぞ。');
-  await say(n,'わしが教えた「灯火の術」は霧の獣によく効く。それと、これを持っていけ。');
-  S.herb+=3;hud();await narr('やくそうを3つ受けとった。');
-  await say(n,'つらくなったら宿屋で休むといい。女将にはわしから言っておく。');
-  F.master=1;save();return;
- }
- if(F.diary&&!F.talkM){
-  F.talkM=1;
-  await say(n,'遺跡の日誌を読んだのか……。');
-  await say(n,'初代の灯台守が、海から何かを奪ったという言い伝えは、わしも聞いたことがある。');
-  await say(n,'だが灯りがなければ、夜の海に出た船は岩にぶつかる。……どうするかは、塔の上でお前が決めなさい。');
-  return;
- }
- await say(n,F.golem?'番人をたおしたか。塔はもうすぐじゃ。気をつけてな。':'東の森を抜けて北の遺跡へ。その先が岬じゃ。');
+function chips(changes){
+  const d=el('div',{style:'margin-top:10px'});
+  for(const [n,v,kind] of changes){d.append(el('span',{class:'chip '+(v>0?'up':'down')},`${kind==='rel'?'♡ ':''}${n} ${v>0?'+':''}${v}`));}
+  return d;
 }
-async function evInn(){
- const c=await ask('宿屋の女将','霧で客も来やしない。泊まっていくかい？（HP・MP回復と記録）',['泊まる','やめておく']);
- if(c===0){S.hp=S.mhp;S.mp=S.mmp;hud();save();await narr('ぐっすり眠った。HPとMPが回復し、記録した。')}
-}
-async function evShop(){
- const n='商人カイ';
- for(;;){
-  const c=await ask(n,`いらっしゃい。霧で船が出せなくて、商売あがったりさ。（所持金 ${S.g}G）`,['やくそうを買う（8G）','話をする','店を出る']);
-  if(c===0){
-   if(S.g<8)await say(n,'お金が足りないみたいだな。');
-   else{S.g-=8;S.herb++;hud();await say(n,`まいど！（やくそう ${S.herb}こ）`)}
-  }else if(c===1){
-   if(!S.f.master){await say(n,'俺は本土から来た商人だ。早く霧が晴れてくれるといいんだが。');continue}
-   await say(n,'なあソラ。霧のうすい朝なら、俺の船はなんとか出せる。');
-   await say(n,'正直、この島はもう終わりかもしれない。……一緒に本土へ来ないか？');
-   const d=await ask(n,'どうする？',['島を出る','島に残る']);
-   if(d===1){await say(n,'そうか。お前らしいな。気が変わったらいつでも言ってくれ。');continue}
-   const e=await ask('','本当に島を出ますか？（エンディングになります）',['島を出る','やっぱり残る']);
-   if(e===0)return ending('escape',[
-    '翌朝、霧のうすい時間をねらって、カイの船は島を離れた。',
-    'ふり返ると、小灯島はもう白い霧の中に溶けていた。',
-    '本土での暮らしは悪くなかった。ソラはカイの商売を手伝い、それなりに幸せに暮らした。',
-    'ただ、霧の濃い夜になると、消えた灯台のことを思い出すのだった。']);
-  }else return;
- }
-}
-async function evMina(){
- const F=S.f;
- await say('村の子ミナ',F.diary?'ねえソラ。霧の夜にね、海のほうから歌が聞こえるの。こわいけど、なんだかさみしそうな歌。':'灯台がついてないと、夜がこわいよ。ソラ、なんとかしてね。');
-}
-async function evFisher(){
- await say('漁師','灯りがなきゃ夜の漁には出られん。');
- await say('漁師','……でもな、じいさんが言ってたよ。昔は霧の日ほど魚がよくとれたって。妙な話だろ？');
-}
-async function evChild(){
- await narr('草むらで、小さな霧の獣がうずくまっている。足にけがをしているようだ。');
- await say('霧の子','……キュウ……');
- const c=await ask('','どうする？',['手当てしてあげる','たおす','そっとしておく']);
- if(c===0){
-  if(S.herb>0){S.herb--;hud();await narr('やくそうをすりつぶして、傷にぬってあげた。')}
-  else await narr('布を裂いて、傷をしばってあげた。');
-  await narr('霧の子はソラの手をひとなめすると、霧の中へ消えていった。');
-  S.f.child='saved';
- }else if(c===1){
-  const r=await battle('child');
-  if(r==='win'){S.f.child='killed';await narr('霧の子は細い声を残して消えた。……どこか遠くで、だれかが泣いている気がした。')}
- }else{S.f.child='left';await narr('ソラはそっとその場を離れた。')}
- save();
-}
-async function evDiary(){
- await narr('くずれた祭壇の上に、古い日誌が置かれている。');
- await narr('『初代灯台守の日誌』');
- await narr('「海の精霊ミオは、霧の歌で嵐を知らせてくれる、やさしい存在だった。」');
- await narr('「だが私は、もっと確かな光がほしかった。私は眠るミオの胸から、光る心臓を取り出した。」');
- await narr('「この心臓は百年燃え続ける灯になるだろう。そしてミオは霧となり、島を囲み続けるだろう。」');
- await narr('「許してくれとは言わない。いつか誰かが、この灯の本当の持ち主を思い出してくれたら。」');
- await say('ソラ','灯火の核は……精霊の心臓だったんだ。');
- if(!S.f.diary){S.f.diary=1;save()}
-}
-async function evGolem(){
- await say('遺跡の番人','……灯ヲ……守レ……。通ル者ハ、試ス。');
- const c=await ask('','どうする？',['たたかう','いまはやめておく']);
- if(c!==0)return;
- const r=await battle('golem');
- if(r==='win'){S.f.golem=1;await narr('番人はくずれ落ち、北への道が開いた。');save()}
-}
-async function evTower(){
- const F=S.f,n='霧の主ミオ',killed=F.child==='killed';
- await narr('塔の長い階段をのぼりきると、灯室の中央で「灯火の核」がかすかに脈打っていた。');
- await narr('そのとき窓から濃い霧が流れこみ、ひとりの女のすがたになった。');
- if(killed){
-  await say(n,'わが子を手にかけた灯守の子よ。お前と話すことなど、何もない。');
-  const c=await ask('','どうする？',['戦って、灯台の火を取り戻す','核の力を自分のものにする']);
-  if(c===1)return endKing();
-  return fight(5);
- }
- await say(n,'また、奪いに来たのか。灯守の子よ。');
- const c=await ask('','どうする？',['戦って、灯台の火を取り戻す','話を聞かせてほしい']);
- if(c===0)return fight(0);
- if(!F.diary){
-  await say('ソラ','あなたは、いったい何者なんですか。');
-  await say(n,'何も知らぬ者に、語ることはない。');
-  return fight(0);
- }
- await say('ソラ','遺跡で日誌を読みました。その核は……あなたの心臓なんですね。');
- await say(n,'……百年ぶりだ。そのことを覚えている人間に会うのは。');
- await say(n,'心臓を失ってから、わたしは霧のまま島のまわりをさまよってきた。灯が弱まり、ようやく取り戻せると思ったのだ。');
- if(F.child==='saved')await say(n,'……森でけがをしたあの子を助けたのは、お前だったのだな。');
- const d=await ask('','灯火の核をどうする？',['ミオに返す','それでも灯台に火を入れる','核の力を自分のものにする']);
- if(d===0)return F.child==='saved'?endTrue():endDark();
- if(d===2)return endKing();
- await say(n,'……そうか。ならば、力ずくで止めるまでだ。');
- return fight(0);
-}
-async function fight(buff){
- const r=await battle('mio',{buff});
- if(r!=='win')return;
- S.f.lit=1;
- return ending('light',[
-  '霧の主は光の中にほどけ、窓の外へ散っていった。',
-  'ソラが核に火を入れると、灯台は百年前と同じ強い光を放った。',
-  '霧は晴れ、船は夜の海へ戻り、村はにぎわいを取り戻した。',
-  'けれどそれ以来、霧の日に聞こえていた不思議な歌を聞いた者はいない。',
-  '漁師たちは首をかしげた。なぜか、魚が年ごとにとれなくなっていくのだ。']);
-}
-const endTrue=()=>ending('true',[
- 'ソラは両手で核を持ち上げ、ミオに差し出した。',
- 'ミオが核を胸に抱くと、霧はやわらかな青い光に変わった。',
- '森で助けたあの霧の子が、ミオの足もとへ駆け寄ってくる。',
- ['霧の主ミオ','礼をしよう。嵐の夜には、わたしが歌と光で船を導こう。'],
- 'それから小灯島の灯台は、嵐の夜にだけ青く光るようになった。',
- '見習いだったソラは、人と海とのあいだに立つ、はじめての「灯守」になった。']);
-const endDark=()=>ending('dark',[
- 'ソラは核をミオに差し出した。',
- 'ミオは核を胸に戻すと、何も言わずに海へ帰っていった。',
- '霧は晴れた。けれど灯台に火がともることは、二度となかった。',
- '村の人びとは岬でかがり火をたき、星を読んで船を出すことを覚えた。',
- '不便だが、静かな日々が続いた。',
- 'ソラはときどき思う。森で出会ったあの小さな霧の獣は、どうしているだろう、と。']);
-const endKing=()=>ending('king',[
- 'ソラが核をつかむと、熱い光が腕を駆けあがった。',
- ['霧の主ミオ','愚かな……それは人の手にあまるものだ。'],
- 'ミオのすがたは散り、島をおおう霧はすべてソラの中へ流れこんだ。',
- '島は今も霧に閉ざされている。灯台の上には、霧をまとった若い王がひとり座っている。',
- '村人たちは、もうその名を口にしない。']);
-async function ending(id,lines){
- for(const l of lines)await(Array.isArray(l)?say(l[0],l[1]):narr(l));
- const g=gotEnds();if(!g.includes(id)){g.push(id);store('kiri-ends',g)}
- const i=ENDS.findIndex(e=>e.id===id);
- scene='end';dlg.hidden=true;
- $('endn').textContent=`エンディング ${i+1} / ${ENDS.length}`;$('endt').textContent=ENDS[i].t;
- $('end').hidden=false;renderEnds();$('bback').focus();
-}
+function addLog(text,title,key){if(!text)return;S.log.push({ch:S.ch,t:text,title:title||'',key:key?1:0});}
 
-/* ---------- 画面 ---------- */
-function toTitle(){
- scene='title';S=null;busy=false;D=null;dlg.hidden=true;$('battle').hidden=true;$('end').hidden=true;$('title').hidden=false;
- $('bcont').disabled=!load('kiri-save');hud();renderEnds();
-}
-function toField(){scene='field';$('title').hidden=true;$('end').hidden=true;hud();toast(MAPS[S.map].name)}
-$('bnew').onclick=()=>{S=fresh();save();toField();run(intro)};
-$('bcont').onclick=()=>{const s=load('kiri-save');if(!s)return;S=s;toField()};
-$('bback').onclick=toTitle;
+/* ========= 日常の行動 ========= */
+const ACTIONS=[
+ {id:'study',l:'勉強する',d:'学力が上がる。少し疲れる',ok:()=>S.path!=='free',run:()=>({e:{study:5,calm:-2},line:rnd(['ノートの隅に、自分にしかわからない記号が増えていった。','解けなかった問題が、ある夜ふいにほどけた。','机に向かう時間だけは、迷わずにいられた。'])})},
+ {id:'club',l:()=>({uni:'サークルに顔を出す',work:'仕事に打ち込む',senmon:'実習に打ち込む',free:'仕事を受ける',abroad:'現地の仲間と過ごす'}[S.path]||'部活に出る'),d:'体力と人づきあいが上がる',ok:()=>!['ronin','gap'].includes(S.path),run:()=>{
+   if(S.path==='work'||S.path==='free')return {e:{money:5,social:1,calm:-2,self:1},line:rnd(['任された仕事を、最後までやりきった。','慣れてきた手順の中に、小さな工夫を足してみた。'])};
+   return {e:{body:3,social:2},r:year(S.ch)===0?['haruka',3]:null,line:rnd(['汗をかいて、何も考えずに笑った。','帰り道、みんなでコンビニのアイスを分けた。','うまくいかない練習のあとの夕焼けが、妙にきれいだった。'])};}},
+ {id:'job',l:'バイトする',d:'お金が増える。人とも話す',ok:()=>!['work','free'].includes(S.path),run:()=>{
+   if(!S.flags.tomoshibi){S.flags.tomoshibi=1;S.rel.taiga.met=true;return {e:{money:6,social:2,calm:-1},r:['taiga',8],i:['cook',3],line:'駅前の喫茶店「灯」で働きはじめた。店長の大河さんは、無口だけど、よく笑う人だった。',log:'喫茶店「灯」でバイトを始めた'};}
+   return {e:{money:6,social:1,calm:-2},r:['taiga',3],line:rnd(['コーヒーの香りが、制服にまで染みついた。','常連さんに名前を覚えてもらった。','大河さんが、昔の旅の話をひとつだけしてくれた。'])};}},
+ {id:'friends',l:'友だちと過ごす',d:'人づきあいと心の余裕が上がる',ok:()=>friendKeys().length>0,run:()=>{const k=rnd(friendKeys());const r=S.rel[k];return {e:{social:4,calm:3,money:-2},r:[k,5],line:T(rnd([`${r.name}と、どうでもいい話で夜まで笑った。`,`${r.name}と並んで歩いた。言葉は少なかったけど、それでよかった。`,`${r.name}に「{N}って、変わったね」と言われた。`]))};}},
+ {id:'family',l:'家族と話す',d:'心の余裕と自己理解',ok:()=>true,run:()=>({e:{calm:2,self:2},r:['family',5],line:T(rnd(['{P}が昔の話をしてくれた。知らない{P}がそこにいた。','夕飯のとき、少しだけ将来の話をした。','何も言わなくても、台所の音が落ち着いた。']))})},
+ {id:'think',l:'一人で考えごと',d:'自己理解が上がる',ok:()=>true,run:()=>({e:{self:5,calm:1},line:T(rnd(['{I}は、何が好きなんだろう。ノートに書いては消した。','「やりたいこと」と「やるべきこと」を二つの列に分けてみた。','川沿いのベンチで、日が暮れるまで考えた。答えは出なかったけど、問いは少しはっきりした。']))})},
+ {id:'rest',l:'空白の日（何もしない）',d:'心の余裕が大きく回復。何もしないことも選択',ok:()=>true,run:()=>({e:{calm:7},blank:1,line:rnd(['何もしない一日。罪悪感が、途中から消えていった。','昼まで寝て、雲の形を数えた。','空っぽの時間に、少しずつ何かがたまっていく気がした。'])})},
+ {id:'hobby',l:'好きなことに没頭する',d:'関心を選んで深める',ok:()=>true,pick:true},
+ {id:'try',l:'新しいことに挑戦',d:'知らなかった関心に出会う',ok:()=>S.stats.calm>=8,run:()=>{const k=rnd(INTS.slice().sort((a,b)=>S.interests[a]-S.interests[b]).slice(0,6));return {e:{self:3,calm:-2},i:[k,8],line:`思いきって「${INT_JA[k]}」に手を出してみた。思っていたのと違って、思っていたより面白かった。`};}},
+ {id:'walk',l:'遠くまで出かける',d:'お金を使って、世界を広げる',ok:()=>S.stats.money>=8,run:()=>{const k=rnd(['nature','world','art']);return {e:{money:-8,self:3,calm:3},i:[k,5],line:rnd(['終点まで電車に乗った。知らない駅の、知らない夕方。','海まで自転車をこいだ。帰りの坂で、少しだけ泣きそうになった。','県境の山に登った。自分の町が、手のひらくらいに見えた。'])};}},
+ {id:'read',l:'本を読む',d:'学力・自己理解・文章',ok:()=>true,run:()=>{const k=rnd(['write','science','world','write']);return {e:{study:2,self:2},i:[k,4],line:rnd(['夜中、一冊の本の一行に線を引いた。','図書館で、表紙だけで選んだ本が当たりだった。','読み終わったあと、しばらく世界の音が違って聞こえた。'])};}},
+ {id:'sns',l:'SNSを眺める',d:'たまに気づきもあるけど…',ok:()=>true,run:()=>{const k=rnd(INTS);const good=Math.random()<.35;return {e:good?{calm:1,self:1}:{calm:-3,self:-1},i:[k,3],line:good?`同い年の誰かが「${INT_JA[k]}」の話を楽しそうにしていた。いいな、と素直に思えた。`:'みんなが、自分より先を走っているように見えた。画面を閉じても、しばらく胸がざわついた。'};}},
+ {id:'vol',l:'地域のボランティア',d:'人を支える・教える',ok:()=>true,run:()=>{const k=rnd(['care','teach','nature']);return {e:{social:3,self:2,calm:-1},i:[k,6],line:rnd(['子ども食堂で、小学生に宿題を教えた。「ありがとう」の声が、思ったより重かった。','川の清掃に参加した。知らないおじいさんと、ずっと話していた。','高齢者施設で、昔の歌を一緒に歌った。'])};}},
+];
 
-function frame(now){
- const m=S?S.map:'cape';
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawTile(m,tileAt(m,x,y),x,y,now);
- if(S&&scene==='field'){
-  for(const e of ents())drawEnt(e,now);
-  let px=S.x,py=S.y;
-  if(mv){const p=Math.min(1,(now-mv.t0)/130);px=mv.fx+(S.x-mv.fx)*p;py=mv.fy+(S.y-mv.fy)*p;if(p>=1){mv=null;onStep()}}
-  person(px,py,{hair:'#2b2b3a',body:'#ff7a5c'},S.dir);
-  if(!mv&&!busy&&held!=null)tryMove(held);
- }
- fog(m,now,S?0:.1);
- requestAnimationFrame(frame);
-}
+/* ========= 固定シナリオ（AIが使えないとき・オフのとき） =========
+ st: 出てくる立場（hs=高校, uni, work, ronin, gap, senmon, free, any） y:[最小年,最大年] se:季節 c:条件 */
+const EV=[
+ {id:'h_aoi',st:['hs'],y:[0,0],se:[0],t:'ファインダーの向こう',x:'始業式の帰り、校門の前でシャッターの音がした。振り向くと、転校生の葵がフィルムカメラをこっちに向けていた。\n「ごめん。光がきれいだったから」\n悪びれもせずにそう言って、葵はもう一枚撮った。',c:[
+  {l:'「何を撮ってるの？」と話しかける',r:'葵は少し驚いた顔をして、それからカメラを見せてくれた。「フィルムだと、撮ったものがすぐ見えないの。だから、ちゃんと見るようになる」。その言い方が、{I}にはやけに大人びて聞こえた。',e:{social:3},i:['art',6],rl:['aoi',12],m:'転校生の葵と、カメラの話をした'},
+  {l:'気づかないふりをして帰る',r:'背中にもう一度、シャッターの音がした。家に着くまで、なぜかその音が耳に残っていた。',e:{calm:2},rl:['aoi',2],m:'校門で、葵にカメラを向けられた'},
+  {l:'「撮るなら、ちゃんと撮って」とポーズする',r:'葵はふっと笑って、「じゃあ、もっと自然に」と言った。自然にって何だろう。{I}はその日、自分の「自然な顔」がわからなかった。',e:{create:3,self:2},i:['art',4],rl:['aoi',8],m:'葵の写真のモデルになった'}]},
+ {id:'h_band',st:['hs'],y:[0,0],se:[1,2],t:'文化祭まで、あと40日',x:'放課後の教室で、湊がギターケースを机に置いた。\n「{N}、文化祭でバンドやろう。あと一人足りないんだよ」\n楽器なんて、ほとんど触ったこともないのに。',c:[
+  {l:'「やる」と言ってしまう',r:'それからの40日、指の先はずっと痛かった。本番は散々だったけど、最後の曲で客席の誰かが手を振ってくれた。湊は帰り道、ずっと黙って笑っていた。',e:{social:3,calm:-2,create:3},i:['music',10],rl:['minato',10],m:'文化祭で、湊とバンドを組んで演奏した'},
+  {l:'「裏方なら手伝う」と言う',r:'照明と、ポスターと、当日の段取り。誰にも気づかれない仕事だったけど、幕が開いたとき、{I}は一番前で一番ほっとしていた。',e:{social:2,self:2},i:['business',6],rl:['minato',6],m:'文化祭のバンドの裏方をした'},
+  {l:'断って、テスト勉強をする',r:'湊は「そっか」とだけ言った。文化祭の日、体育館から聞こえてくる音を、{I}は図書室で聞いていた。',e:{study:4},rl:['minato',-5],f:{bandNo:1},m:'湊のバンドの誘いを断った'}]},
+ {id:'h_nanami',st:['hs'],y:[0,1],t:'図書室の絵本',x:'放課後の図書室。いつも参考書を開いている七海が、その日は色鉛筆を握っていた。のぞきこんだノートには、小さなクマが雨宿りをしている絵が描かれていた。\n七海は慌ててノートを閉じた。',c:[
+  {l:'「すごい。続きが読みたい」と言う',r:'七海は顔を真っ赤にして、しばらく黙っていた。それから小さな声で「誰にも言わないで」と言った。その秘密は、{I}と七海だけのものになった。',e:{self:2},i:['write',4,'art',3],rl:['nanami',12],m:'七海が絵本を描いていることを知った'},
+  {l:'見なかったことにする',r:'七海は何事もなかったように参考書を開いた。でも、ページは最後までめくられなかった。',e:{calm:1},rl:['nanami',2],m:'七海の秘密のノートを見てしまった'},
+  {l:'「医学部じゃないの？」と聞く',r:'「医学部だよ」。七海ははっきり言った。「これは、ただの趣味」。そう言う七海の声は、自分に言い聞かせているみたいだった。',e:{self:3},i:['science',3],rl:['nanami',-2],m:'七海に、本当の夢を聞きそびれた'}]},
+ {id:'h_mori',st:['hs'],y:[0,0],se:[1,2],t:'白紙の調査票',x:'進路調査票の「将来の夢」の欄が、どうしても埋まらなかった。提出期限は明日。\n職員室の前で、森先生とすれ違った。「{N}、まだ出してないな」',c:[
+  {l:'正直に「わからない」と書く',r:'森先生は調査票を受け取って、「いい答えだ」と言った。「わからないって書けるやつは、ちゃんと探してるやつだよ」',e:{self:5},rl:['mori',8],m:'進路調査票に「わからない」と書いた'},
+  {l:'とりあえず有名な大学名を書く',r:'調査票は受理された。何の問題もなかった。ただ、その大学名が自分の字に見えなかった。',e:{study:2,calm:-2},m:'進路調査票に、とりあえずの大学名を書いた'},
+  {l:'先生に「先生はどうだったんですか」と聞く',r:'森先生は少し笑って、「役者になりたかったんだよ」と言った。「なれなかった。でも、あの頃の自分を笑う気にはならないんだ」',e:{self:3},i:['teach',3],rl:['mori',12],m:'森先生が昔、役者を目指していたと知った'}]},
+ {id:'h_haruka',st:['hs'],y:[0,0],se:[3],t:'先輩の卒業',x:'卒業式のあと、部室の前で遥先輩が段ボールを抱えていた。\n「春から東京。正直、何がしたくて行くのかわかんないんだけどね」\n先輩はそう言って、空っぽのロッカーを閉めた。',c:[
+  {l:'「わからなくても行くんですか」と聞く',r:'「わからないから行くんだよ」と先輩は言った。「ここにいたら、わからないままの自分に慣れちゃいそうでさ」。その言葉は、{I}の中にずっと残った。',e:{self:4},rl:['haruka',8],m:'遥先輩を見送った。「わからないから行く」と言っていた'},
+  {l:'「部活は任せてください」と言う',r:'先輩は{I}の肩を叩いて、部室の鍵を渡した。思ったより重い鍵だった。',e:{body:2,social:3},i:['sport',4],rl:['haruka',6],m:'遥先輩から部室の鍵を託された'},
+  {l:'何も言えずに見送る',r:'先輩の背中が角を曲がって見えなくなった。言いたかったことの形が、そのあとでやっとわかった。',e:{self:2,calm:-1},m:'言えなかった言葉を残して、遥先輩が卒業した'}]},
+ {id:'h_matsuri',st:['hs'],se:[1],t:'夏祭りの夜',x:'町の夏祭り。湊から「来る？」とだけメッセージが来た。同じ時間に、屋台の手伝いを頼まれてもいた。',c:[
+  {l:'湊と葵を誘って三人で行く',r:'金魚すくいで湊が全敗して、葵がそれを撮った。花火の音で、言いかけたことがかき消された。それでよかった気がした。',e:{social:4,calm:3},rl:['minato',5,'aoi',5],m:'夏祭りに、湊と葵と三人で行った'},
+  {l:'屋台を手伝う',r:'焼きそばのソースで腕まで茶色になった。売り上げの計算が合った瞬間、おじさんとハイタッチした。',e:{money:3,social:2},i:['business',6,'cook',3],m:'夏祭りで屋台を手伝った'},
+  {l:'家で過ごす',r:'窓から花火の音だけが聞こえた。{P}がスイカを切ってくれた。',e:{calm:4},rl:['family',5],m:'夏祭りの夜を、家で過ごした'}]},
+ {id:'h_redline',st:['hs'],se:[2],t:'赤い数字',x:'返ってきた数学のテストに、赤い数字が書かれていた。追試は来週。\n隣の席の七海の答案は、きれいな丸で埋まっていた。',c:[
+  {l:'必死に取り返す',r:'一週間、毎晩日付が変わるまで机に向かった。追試は合格。ただ、体が鉛みたいに重かった。',e:{study:6,calm:-4},m:'赤点から、追試で這い上がった'},
+  {l:'七海に教えてほしいと頼む',r:'七海の説明はびっくりするほどわかりやすかった。「教えるの、案外好きかも」と七海は言った。{I}も、少しだけそう思った。',e:{study:4},i:['teach',3],rl:['nanami',8],m:'七海に数学を教わった'},
+  {l:'「点数がすべてじゃない」と開き直る',r:'追試はぎりぎりだった。でも、その週に描いた落書きは、なかなか気に入っている。',e:{calm:3,study:-2,create:2},m:'赤点を取ったけど、開き直った'}]},
+ {id:'h_sns',st:['hs','gap','ronin'],t:'画面の向こうの同い年',x:'同じ学年の誰かが、SNSで何万人ものフォロワーを集めていた。動画の中で、その子は楽しそうに夢を語っていた。\n{I}は布団の中で、スマホの光を見つめていた。',c:[
+  {l:'自分も何か発信してみる',r:'最初の投稿の反応は「2」だった。でも、そのうち一人は知らない誰かで、「好きです」とだけ書いてあった。',e:{create:4,calm:-2},i:[null,0],hobby:6,m:'自分の好きなものを、初めて発信した'},
+  {l:'通知を切って、今日は寝る',r:'画面を伏せると、部屋が驚くほど静かだった。比べなくていい時間が、こんなにあったのかと思った。',e:{calm:5,self:3},m:'スマホを伏せて、比べるのをやめた夜'},
+  {l:'その子に直接メッセージを送る',r:'返事は意外にも長かった。「本当は毎日不安」と書いてあった。画面の向こうにも、同じ夜があった。',e:{social:4,self:2},m:'画面の向こうの同い年と、本音を話した'}]},
+ {id:'h_money',st:['hs'],y:[0,1],t:'台所の電卓',x:'夜中に水を飲みに行くと、台所で{P}が電卓を叩いていた。テーブルの上には、封筒と通帳。\n{I}に気づいて、{P}は慌てて笑った。「なんでもないよ」',c:[
+  {l:'「バイト増やすよ」と言う',r:'{P}は「そんなこと気にしなくていい」と言った。でも次の日、{I}の弁当箱には、好物が一つ多く入っていた。',e:{money:5,calm:-3},rl:['family',6],m:'家計のことを知り、バイトを増やした'},
+  {l:'進学のことを、今ちゃんと話す',r:'奨学金のこと、学費のこと、二人で初めて数字の話をした。怖かったけど、霧が少し晴れた気がした。',e:{self:5},rl:['family',5],m:'家族と、初めてお金と進路の話をした'},
+  {l:'何も言えずに部屋に戻る',r:'布団の中で、電卓の音を思い出していた。自分にできることを、考えずにはいられなかった。',e:{self:2,calm:-2},m:'台所で電卓を叩く{P}の背中を見た'}]},
+ {id:'h_cafe',st:['hs','gap','uni'],c0:()=>!S.flags.tomoshibi,t:'喫茶店「灯」',x:'雨宿りに入った駅前の古い喫茶店。カウンターの奥で、白髪まじりの店長が豆を挽いていた。壁には、知らない国の写真が何枚も貼られている。',c:[
+  {l:'写真のことを聞いてみる',r:'「全部、若い頃に自分で撮ったんだ」と店長の大河さんは言った。「行けば、わかることがある。行かないと、わからないままのこともある」',e:{self:2},i:['world',6],rl:['taiga',12],f:{tomoshibi:1},m:'喫茶店「灯」の大河さんと出会った'},
+  {l:'「バイト募集」の貼り紙を見て応募する',r:'「明日から来られる？」と大河さんは言った。拍子抜けするほど簡単に、{I}の居場所がひとつ増えた。',e:{money:4},i:['cook',5],rl:['taiga',8],f:{tomoshibi:1},m:'喫茶店「灯」でバイトを始めた'},
+  {l:'コーヒーを一杯だけ飲んで帰る',r:'苦かった。でも、帰り道もずっと、あの店の静けさが続いている気がした。',e:{calm:3},rl:['taiga',3],f:{tomoshibi:1},m:'雨の日に、喫茶店「灯」を見つけた'}]},
+ {id:'h_oc',st:['hs'],y:[1,1],se:[0,1],t:'オープンキャンパス',x:'夏のオープンキャンパス。七海に「一緒に行かない？」と誘われた。同じ日、湊からは「海行こうぜ」と連絡が来ていた。',c:[
+  {l:'気になる学部に一人で行く',r:'模擬授業で教授が言った。「大学は答えを教わる場所じゃない。問いを見つける場所です」。{I}は、メモ帳にその言葉を書いた。',e:{self:5,study:2},hobby:5,m:'一人でオープンキャンパスに行った'},
+  {l:'七海に付き合う',r:'医学部の見学中、七海はずっと黙っていた。帰りの電車で、「私、本当にここに行きたいのかな」とつぶやいた。',e:{social:2},i:['science',4],rl:['nanami',8],m:'七海とオープンキャンパスに行った'},
+  {l:'湊と海へ行く',r:'受験生なのに、とは思った。でも、波打ち際で湊が「俺たち、どうなるんだろうな」と言ったとき、来てよかったと思った。',e:{calm:5},i:['nature',5],rl:['minato',6],m:'受験の夏に、湊と海へ行った'}]},
+ {id:'h_minato_shop',st:['hs'],y:[1,1],se:[2,3],t:'酒屋の跡継ぎ',x:'湊が、ギターを売ったと言った。\n「卒業したら店を継ぐよ。親父の腰、もう限界だし」\n湊は笑っていたけど、その目は{I}を見ていなかった。',c:[
+  {l:'「諦めるなよ」と言う',r:'湊は怒ったように「簡単に言うなよ」と言った。でも別れ際、「……ありがとな」と小さく付け足した。',e:{self:2},i:['music',3],rl:['minato',6],f:{minatoPush:1},m:'音楽を諦めると言う湊に「諦めるな」と言った'},
+  {l:'「湊が決めたなら」と受け止める',r:'湊は少し驚いた顔をした。「お前だけだよ、止めなかったの」。その声は、どこかほっとしていた。',e:{self:3},rl:['minato',10],m:'店を継ぐと決めた湊の話を、黙って聞いた'},
+  {l:'自分の迷いも打ち明ける',r:'気がつけば、二人とも将来の不安をぶちまけていた。何も解決しなかった。でも、一人じゃないことだけはわかった。',e:{self:5,calm:2},rl:['minato',8],m:'湊と、お互いの迷いを打ち明けあった'}]},
+ {id:'h_nanami_exam',st:['hs'],y:[1,1],se:[3],t:'試験前夜の電話',x:'試験前夜、七海から電話がかかってきた。泣いているのが、声でわかった。\n「怖いんじゃないの。受かっちゃうのが、怖いの」',c:[
+  {l:'「絵本の道だってある」と言う',r:'長い沈黙のあと、七海は「……ずるいよ、今それ言うの」と笑った。泣き声は、少しだけ止んでいた。',e:{self:2},i:['write',3],rl:['nanami',10],f:{nanamiBook:1},m:'試験前夜、七海に「絵本の道もある」と伝えた'},
+  {l:'何も言わず、ただ電話をつないでおく',r:'言葉のない一時間。最後に七海が「ありがとう、寝るね」と言った。それだけで十分だった。',e:{calm:-1},i:['care',6],rl:['nanami',8],m:'試験前夜、七海の電話にずっと付き合った'},
+  {l:'「七海なら大丈夫」と励ます',r:'七海は「うん」と言って電話を切った。その「うん」が本心だったのか、{I}にはわからなかった。',e:{calm:1},rl:['nanami',3],m:'試験前夜の七海を励ました'}]},
+ {id:'h_aoi_move',st:['hs'],y:[1,1],c0:()=>S.rel.aoi.v>=15,t:'また、引っ越し',x:'「たぶん、卒業したらまた引っ越す」\n屋上で、葵がカメラのフィルムを巻きながら言った。\n「だから、あんまり仲良くならないようにしてたんだけど。失敗した」',c:[
+  {l:'「二人で写真展をやろう」と誘う',r:'公民館の小さな部屋に、葵の写真と{I}の言葉を並べた。来てくれたのは十二人。葵は、その全員の顔を撮った。',e:{create:4,social:2},i:['art',8,'business',3],rl:['aoi',12],f:{aoiShow:1},m:'葵と二人で小さな写真展を開いた'},
+  {l:'「離れても連絡する」と約束する',r:'葵は「みんなそう言うんだよ」と笑った。でも、その日の帰り道、葵は初めて{I}を撮らずに、隣を歩いた。',e:{self:2},rl:['aoi',8],f:{aoiPromise:1},m:'引っ越す葵と、連絡を続ける約束をした'},
+  {l:'いつもどおりに過ごす',r:'特別なことは何もしなかった。だからこそ、その何でもない日々を、葵はたくさん撮っていた。',e:{calm:2},rl:['aoi',4],m:'葵と、何でもない日々を過ごした'}]},
+ // 大学
+ {id:'u_circle',st:['uni'],y:[2,3],se:[0],t:'新歓の嵐',x:'キャンパスの並木道に、勧誘のビラが舞っていた。軽音、写真、ボランティア、何をしているのかわからない謎のサークル。\n手の中のビラは、もう二十枚を超えていた。',c:[
+  {l:'軽音サークルに入る',r:'部室の壁に、何十年分もの落書き。先輩が「ここでは下手でいいんだよ」と言った。その一言で、入ることに決めた。',e:{social:3},i:['music',8],m:'大学で軽音サークルに入った'},
+  {l:'ビラの一番下の「謎のサークル」に行ってみる',r:'それは「地図にない場所を歩く会」だった。メンバーは三人。{I}は四人目になった。',e:{self:3,social:2},i:['nature',5,'world',4],m:'「地図にない場所を歩く会」に入った'},
+  {l:'どこにも入らず、図書館に通う',r:'大学の図書館は、高校のそれとは別の世界だった。誰にも邪魔されない時間を、{I}は少し誇らしく思った。',e:{study:4,self:3,calm:2},m:'サークルに入らず、図書館に通った'}]},
+ {id:'u_lab',st:['uni'],t:'教授の一言',x:'講義のあと、レポートを返しながら教授が言った。\n「君の書いた最後の三行、あれは面白い。もっと考えてみる気はある？」',c:[
+  {l:'研究室に出入りさせてもらう',r:'散らかった研究室で、院生たちが真剣にくだらない議論をしていた。{I}は、こういう場所があることを初めて知った。',e:{study:5,self:2},i:['science',10],f:{lab:1},m:'教授に声をかけられ、研究室に出入りしはじめた'},
+  {l:'質問だけしに行く',r:'三十分の予定が三時間になった。答えは一つも出なかった。それが、妙に楽しかった。',e:{study:3,self:2},i:['science',4],m:'教授と三時間、答えの出ない話をした'},
+  {l:'「たまたまです」と断る',r:'教授は「そう」とだけ言った。あの三行を自分がなぜ書いたのか、{I}はときどき思い出した。',e:{calm:1},m:'教授の誘いを断った'}]},
+ {id:'u_alone',st:['uni','work','senmon'],y:[2,3],t:'一人暮らしの夜',x:'一人暮らしの部屋は、思ったより静かだった。冷蔵庫の音と、隣の部屋の笑い声。\nスマホには、{P}からの「ちゃんと食べてる？」の通知。',c:[
+  {l:'自炊に凝ってみる',r:'焦げた卵焼きから始まって、一か月後には友だちを呼べるくらいになった。台所に立つ時間が、一日の区切りになった。',e:{money:2,calm:2},i:['cook',8],m:'一人暮らしで自炊にはまった'},
+  {l:'夜の街を散歩する',r:'知らない路地、知らない灯り。迷子になることを、楽しめるようになった。',e:{self:4,calm:2},i:['nature',3],m:'夜の散歩で、新しい街を知った'},
+  {l:'家に電話する',r:'「別に用はないんだけど」と言うと、{P}は「知ってる」と笑った。電話を切ったあと、部屋が少しだけ広く感じなくなった。',e:{calm:3},rl:['family',8],m:'一人暮らしの夜、用もないのに家に電話した'}]},
+ {id:'u_startup',st:['uni'],y:[3,5],t:'辞めるやつ',x:'同じゼミの友人・樹が、大学を辞めると言った。\n「アプリで起業する。お前、手伝ってくれない？」\n樹の目は、本気だった。',c:[
+  {l:'手伝う',r:'徹夜、失敗、喧嘩、小さな初めての売り上げ。授業はいくつか落としたけど、生きている感じがした。',e:{calm:-3,money:-2,social:2},i:['business',10,'tech',6],nr:['樹','起業した大学の友人',15],f:{startupHelp:1},m:'大学を辞めて起業した樹を手伝った'},
+  {l:'「卒業してからでも」と止める',r:'樹は「今じゃなきゃ嫌なんだ」と言って去った。半年後、樹のアプリの名前をニュースで見た。',e:{self:3},nr:['樹','起業した大学の友人',2],m:'起業すると言う樹を止めた'},
+  {l:'理由をとことん聞く',r:'朝まで話した。樹が辞めたい理由は、{I}が続けたい理由とよく似ていた。',e:{self:5},nr:['樹','起業した大学の友人',10],m:'起業する樹と、朝まで話した'}]},
+ {id:'u_abroad',st:['uni'],y:[2,4],c0:()=>!S.flags.abroadPrep,t:'留学説明会',x:'掲示板の「交換留学 説明会」の文字の前で、足が止まった。費用、語学、単位。考えなきゃいけないことは山ほどある。',c:[
+  {l:'申し込む',r:'英語のテキストを買った。帰り道、知らない国の空を想像して、少し怖くて、すごくわくわくした。',e:{money:-4,study:3},i:['world',10],f:{abroadPrep:1},m:'交換留学に申し込んだ'},
+  {l:'話だけ聞いて、保留する',r:'資料は机の引き出しにしまった。ときどき取り出しては、またしまった。',e:{self:2},i:['world',3],m:'留学説明会に行き、保留にした'},
+  {l:'自分には関係ないと通りすぎる',r:'その日の学食のカレーは、いつもどおりの味だった。',e:{calm:1},m:'留学説明会の前を通りすぎた'}]},
+ {id:'u_kids',st:['uni','gap','work'],y:[2,5],t:'子ども食堂',x:'友人に誘われて、地域の子ども食堂を手伝った。宿題を広げた小学生が、{I}の袖を引っぱった。\n「ねえ、大人になったら何になるの？」',c:[
+  {l:'正直に「まだ探してる」と答える',r:'子どもは「ふーん、じゃあ一緒だね」と言った。その日から、{I}はその子の宿題係になった。',e:{self:4},i:['teach',8,'care',5],f:{kids:1},m:'子ども食堂で「大人になったら何になるの」と聞かれた'},
+  {l:'台所に立って、ご飯を作る側に回る',r:'百人分のカレーをかき混ぜながら、食べてくれる顔を想像した。肩は痛くなったけど、心は軽かった。',e:{body:2},i:['cook',8,'care',4],m:'子ども食堂で、百人分のカレーを作った'},
+  {l:'運営のやり方を考えてみる',r:'寄付の集め方、ボランティアの集め方。気づけば企画書を書いていた。代表の人が「来月も来て」と言った。',e:{self:2},i:['business',7,'care',3],m:'子ども食堂の運営を手伝いはじめた'}]},
+ {id:'u_haruka',st:['uni','work','gap','senmon','ronin'],y:[2,4],t:'先輩の休学',x:'久しぶりに遥先輩から連絡が来た。\n「大学、休学した。今、何もしてない。笑っていいよ」',c:[
+  {l:'「一緒に旅行しませんか」と誘う',r:'青春18きっぷで、南へ。先輩はずっと窓の外を見ていて、ときどき「いいね」とだけ言った。',e:{money:-5,calm:3},i:['world',6],rl:['haruka',10],m:'休学中の遥先輩と、鈍行列車で旅をした'},
+  {l:'会いに行って、話を聞く',r:'「何もしてない時間って、何かしてる時間より怖いんだよ」と先輩は言った。{I}は、その怖さを少しだけ知っていた。',e:{self:5},i:['care',3],rl:['haruka',8],m:'休学中の遥先輩の話を聞いた'},
+  {l:'「先輩らしいですね」と短く返す',r:'既読がついて、スタンプが一つ返ってきた。その軽さが、先輩には必要だったのかもしれない。',e:{calm:1},rl:['haruka',3],m:'休学した遥先輩に、短い返事を送った'}]},
+ {id:'u_intern',st:['uni'],y:[3,4],t:'インターンの季節',x:'ゼミの友人たちが、次々とインターンの話をしはじめた。スーツ、エントリーシート、「ガクチカ」。\n{I}の手元には、何も書けていない自己PRの欄。',c:[
+  {l:'とりあえず一社、参加してみる',r:'会議室の空気は硬かった。でも、社員の一人が言った「仕事って、思ったより人間くさいよ」が、妙に印象に残った。',e:{social:3,calm:-2},i:['business',6],m:'初めてインターンに参加した'},
+  {l:'自分で作ったものを公開してみる',r:'自己PRに書けることがないなら、作ればいい。小さな作品をネットに出した。反応は少なかったけど、「これは自分だ」と言えた。',e:{create:5,self:3},hobby:6,m:'自分の作品を初めて公開した'},
+  {l:'今は見送る',r:'焦りはあった。でも、焦って選んだ道を歩く自分が想像できなかった。',e:{calm:3,self:1},m:'インターンを見送った'}]},
+ // 社会人
+ {id:'w_first',st:['work'],y:[2,3],t:'はじめての叱責',x:'職場の先輩に、みんなの前で叱られた。たぶん、言われたことは正しかった。それでも、帰りの電車で手が震えていた。',c:[
+  {l:'次の日、メモ帳を持って謝りに行く',r:'先輩は少し驚いて、それから仕事のコツを三つ教えてくれた。「昨日は言い方が悪かった」と、最後に付け足して。',e:{social:3,calm:-1,money:2},m:'職場で叱られ、翌日メモ帳を持って謝りに行った'},
+  {l:'納得いかない点を、ちゃんと伝える',r:'空気は少し悪くなった。でも、それ以来、先輩は{I}の意見を聞くようになった。',e:{self:4,social:-1},m:'納得いかないことを、職場で伝えた'},
+  {l:'家に帰って、{P}に電話する',r:'「辞めたかったら辞めていいんだよ」と{P}は言った。その一言で、もう少し続けてみようと思えた。',e:{calm:4},rl:['family',8],m:'仕事で落ち込んで、{P}に電話した'}]},
+ {id:'w_pay',st:['work','free'],t:'給料日',x:'通帳に、自分で稼いだ数字が並んだ。多いのか少ないのか、よくわからない。でも、確かに自分の数字だった。',c:[
+  {l:'ほとんど貯金する',r:'数字が少しずつ増えていく。それは、いつか何かを選ぶための余白だった。',e:{money:8},m:'初めての給料を、ほとんど貯金した'},
+  {l:'家族に何か贈る',r:'選んだのは、ちょっといい湯のみ。{P}は「もったいない」と言いながら、毎日それでお茶を飲んでいる。',e:{money:-4,calm:3},rl:['family',10],m:'初めての給料で、{P}に湯のみを贈った'},
+  {l:'ずっと欲しかったものを買う',r:'中古の、少し傷のある道具。でも、それを手にした瞬間、何かを始められる気がした。',e:{money:-5,create:3,calm:2},hobby:5,m:'給料で、ずっと欲しかった道具を買った'}]},
+ {id:'w_compare',st:['work','gap','senmon','free'],y:[2,4],t:'あの子は大学生',x:'高校の同級生のSNSに、大学のキャンパスの写真が上がっていた。サークル、ゼミ、学園祭。\n{I}はその夜、制服のまま床に座りこんでいた。',c:[
+  {l:'「自分は自分」と言い聞かせる',r:'言い聞かせるうちに、本当にそう思える瞬間が、少しずつ増えていった。',e:{self:5,calm:2},m:'大学に行った同級生と比べて、落ち込んだ夜'},
+  {l:'夜間や通信の講座を調べる',r:'学ぶ場所は、大学だけじゃなかった。週に一回の夜の講座。それだけで、明日が少し違って見えた。',e:{study:5},hobby:4,m:'働きながら学べる講座に申し込んだ'},
+  {l:'その同級生に会いに行く',r:'「働いてるの、すごいね」と言われた。お互いに、お互いの道をうらやましがっていた。',e:{social:4,self:2},m:'大学生の同級生と会って、お互いの道を話した'}]},
+ {id:'w_talent',st:['work','free'],y:[3,5],t:'気づいた得意',x:'職場で、誰もやりたがらない仕事を引き受けた。やってみると、思いのほか楽しかった。上司が「これ、{N}向いてるね」と言った。',c:[
+  {l:'改善案をまとめて提案する',r:'提案は半分だけ通った。でも、その半分が動き出したとき、自分の手で何かを変えた実感があった。',e:{social:3,self:3},i:['business',8],m:'職場で自分の改善案が採用された'},
+  {l:'黙々と極める',r:'誰に言われるでもなく、毎日少しずつ上手くなる。それだけで、満たされる日があった。',e:{self:3,create:2},i:['tech',6],m:'自分の得意な仕事を、黙々と極めた'},
+  {l:'後輩に教える役を買って出る',r:'教えるたびに、自分がわかっていなかったことに気づいた。後輩の「わかりました！」が、何よりうれしかった。',e:{social:3},i:['teach',8],m:'職場で後輩に仕事を教えた'}]},
+ // 浪人
+ {id:'r_friend',st:['ronin'],t:'自習室の隣',x:'予備校の自習室。隣の席の子が、毎日同じ時間に来て、同じ時間に帰る。\nある日、その子の消しゴムが{I}の足元に転がってきた。',c:[
+  {l:'消しゴムを拾って、話しかける',r:'彼女の名前は千尋。二浪目だと言った。「でも、去年の自分よりは、今の自分のほうが好き」',e:{social:3,calm:2},nr:['千尋','予備校で出会った浪人仲間',15],m:'予備校で千尋と出会った'},
+  {l:'拾って渡すだけにする',r:'「ありがとう」。それだけの会話。でもその日から、自習室で目が合うと、小さく会釈するようになった。',e:{study:3},nr:['千尋','予備校の隣の席の子',5],m:'自習室の隣の子と、会釈する仲になった'},
+  {l:'今は誰とも関わらないと決める',r:'イヤホンをして、問題集に向かう。孤独は、思ったより集中を連れてきた。',e:{study:5,calm:-3},m:'浪人中、一人で勉強すると決めた'}]},
+ {id:'r_mock',st:['ronin'],t:'模試の判定',x:'返ってきた模試の判定は、「E」だった。\n去年と同じ文字。頑張った一年が、一文字で否定された気がした。',c:[
+  {l:'志望校を考え直す',r:'行きたい大学ではなく、学びたいことから考え直した。答えは意外と、近くにあった。',e:{self:6},m:'浪人中、志望校を考え直した'},
+  {l:'変えない。もっとやる',r:'睡眠を削った。体は悲鳴を上げていたけど、心のどこかが燃えていた。',e:{study:6,calm:-4},m:'E判定から、志望を変えずに勝負した'},
+  {l:'森先生に会いに行く',r:'森先生は判定を見ずに、「最近、何が楽しい？」と聞いた。答えられなかったことが、答えだった。',e:{calm:4,self:3},rl:['mori',10],m:'浪人中、森先生に会いに行った'}]},
+ // フリーター・模索
+ {id:'g_story',st:['gap','free'],t:'常連さんの昔話',x:'「灯」の常連のおじいさんが、閉店間際に話しはじめた。戦後の町のこと、なくなった商店街のこと。大河さんは黙って、もう一杯コーヒーを淹れた。',c:[
+  {l:'話をノートに書き留める',r:'聞き書きは、全部でノート三冊になった。いつか、これを誰かに読ませたいと思った。',e:{self:3},i:['write',8],rl:['taiga',4],m:'常連のおじいさんの昔話を、ノートに書き留めた'},
+  {l:'話に出てきた町へ行ってみる',r:'おじいさんの話の町は、もう半分がシャッターだった。でも、残った半分で、知らない人たちが新しい店を始めていた。',e:{money:-3,self:3},i:['world',5,'business',4],m:'昔話に出てきた町を訪ねた'},
+  {l:'店をもっと手伝うと申し出る',r:'大河さんは、豆の焙煎を教えてくれた。「店はね、人が帰ってこられる場所なんだよ」',e:{money:2},i:['cook',5,'business',5],rl:['taiga',10],m:'大河さんから、豆の焙煎を教わった'}]},
+ {id:'g_now',st:['gap','free','ronin'],t:'「今、何してるの？」',x:'コンビニで、高校の同級生に会った。\n「久しぶり！ 今、何してるの？」\nその質問が、いちばん苦手だった。',c:[
+  {l:'「探してるところ」と正直に言う',r:'同級生は「いいな、そういうの」と言った。社交辞令かもしれない。でも、言えた自分が少しだけ好きになった。',e:{self:6,calm:1},m:'「今、何してるの」に「探してる」と答えた'},
+  {l:'適当にごまかす',r:'笑って手を振って別れた。帰り道、ずっと胸がちくちくした。',e:{calm:-3},m:'同級生の質問を、ごまかしてしまった'},
+  {l:'「これをしてる」と言える何かを始める',r:'次の日から、ひとつだけ決めて毎日続けた。小さくても、それは{I}の答えになった。',e:{create:3,self:3},hobby:8,m:'「これをしてる」と言えることを始めた'}]},
+ {id:'g_farm',st:['gap','free','uni'],se:[1,2],t:'住み込みの募集',x:'「夏の間、農家で住み込みのお手伝い募集。三食付き」\n掲示板の貼り紙が、風で揺れていた。',c:[
+  {l:'行ってみる',r:'朝四時に起きて、土に触れた。夜は、星が多すぎて怖いくらいだった。',e:{body:5,money:4,calm:3},i:['nature',10],m:'夏の間、農家で住み込みで働いた'},
+  {l:'湊を誘ってみる',r:'湊は「店があるから」と断った。でも、その声は少しうらやましそうだった。',e:{social:2},rl:['minato',4],m:'住み込みバイトに湊を誘った'},
+  {l:'やめておく',r:'貼り紙は、次の週には別のものに替わっていた。',e:{calm:1},m:'住み込みバイトの貼り紙を見送った'}]},
+ // 専門
+ {id:'s_fail',st:['senmon'],t:'実習の失敗',x:'実習で、大きな失敗をした。先生は怒らなかった。それが、かえってつらかった。',c:[
+  {l:'居残りして、何度もやり直す',r:'同じ動きを百回。百一回目で、手が勝手に覚えていた。',e:{body:3,calm:-2,self:2},hobby:5,m:'実習で失敗し、百回やり直した'},
+  {l:'先生に、正直に不安を話す',r:'「失敗したことを話しに来る学生は、伸びるよ」と先生は言った。',e:{self:4},m:'実習の失敗を、先生に正直に話した'},
+  {l:'仲間と練習会を開く',r:'失敗したのは自分だけじゃなかった。みんなで笑いながら、何度もやり直した。',e:{social:4},nr:['蒼','専門学校の仲間',12],m:'専門学校の仲間と練習会を開いた'}]},
+ {id:'s_final',st:['senmon'],t:'卒業制作のテーマ',x:'卒業制作のテーマを決める日が来た。白い紙の前で、{I}は三十分動けなかった。',c:[
+  {l:'自分がいちばん好きなものにする',r:'好きなものを作るのは、苦しかった。ごまかしがきかないから。でも、完成したそれは、まぎれもなく{I}だった。',e:{create:6,self:4},hobby:8,m:'卒業制作のテーマを「自分の好きなもの」にした'},
+  {l:'みんなに喜ばれそうなものにする',r:'講評会で一番評価された。誇らしかった。少しだけ、物足りなかった。',e:{social:3,money:2},i:['business',6],m:'卒業制作で、みんなに喜ばれるものを作った'},
+  {l:'誰か一人のためのものにする',r:'それは、{P}のためのものだった。渡したとき、{P}は何も言わずに、長いことそれを見ていた。',e:{self:3},i:['care',6],rl:['family',10],m:'卒業制作を、{P}のために作った'}]},
+ // どこでも
+ {id:'a_live',st:['any'],y:[2,5],c0:()=>S.flags.minatoPush||S.rel.minato.v>=50,t:'湊のライブ',x:'湊からメッセージが来た。「土曜、店の倉庫でライブやる。客、お前しか呼んでない」\n音楽はやめたはずじゃなかったのか。',c:[
+  {l:'見に行く',r:'酒瓶のケースを積んだ即席のステージ。湊は昔より下手になっていて、昔よりずっと楽しそうだった。',e:{calm:3},i:['music',4],rl:['minato',10],m:'湊が酒屋の倉庫で開いたライブを見に行った'},
+  {l:'行けない。でも電話する',r:'電話越しに一曲だけ聞かせてくれた。スピーカーから流れるギターが、少し割れていた。',e:{calm:-1},rl:['minato',4],m:'湊のライブに行けず、電話で一曲聞いた'},
+  {l:'「一緒に何かやろう」と持ちかける',r:'それから月に一度、倉庫は小さなライブハウスになった。近所の人が、酒を買いがてら聴きに来るようになった。',e:{create:4,social:3},i:['business',5,'music',4],rl:['minato',12],f:{warehouse:1},m:'湊と、酒屋の倉庫で月一回のライブを始めた'}]},
+ {id:'a_nanami',st:['any'],y:[2,5],c0:()=>S.rel.nanami.v>=30,t:'七海からの手紙',x:'七海から、手紙が届いた。今どき、手書きの手紙。\n「医学部、やめようか迷ってる。誰にも言えなくて、{N}に書いてる」',c:[
+  {l:'時間をかけて返事を書く',r:'便箋五枚になった。自分の迷いも、正直に書いた。数日後、七海から「笑った。泣いた。ありがとう」とだけ届いた。',e:{self:3},i:['write',6],rl:['nanami',10],m:'迷っている七海に、五枚の手紙を書いた'},
+  {l:'会いに行く',r:'七海の街の喫茶店で、二人で三時間話した。七海は最後に、カバンから一冊のスケッチブックを出した。',e:{money:-4},i:['world',2,'art',3],rl:['nanami',12],m:'七海に会いに行き、スケッチブックを見せてもらった'},
+  {l:'手紙を大切にしまっておく',r:'返事を書こうとして、何度もやめた。言葉が見つからない手紙も、ある。',e:{self:3},m:'七海からの手紙に、返事を書けなかった'}]},
+ {id:'a_aoi',st:['any'],y:[2,5],c0:()=>S.rel.aoi.v>=20,t:'葵の写真展',x:'葵から、小さなギャラリーの案内が届いた。「初めての個展。来られたら」\nタイトルは『まだ、なにものでもない』。',c:[
+  {l:'行く',r:'展示の最後の一枚は、高校の校門で撮られた{I}の写真だった。キャプションには「はじまり」とだけ書いてあった。',e:{self:4,calm:2},i:['art',5],rl:['aoi',12],m:'葵の個展で、高校時代の自分の写真を見た'},
+  {l:'自分も作品を一つ出させてもらう',r:'葵は「待ってた」と言った。二人の作品が並んだ壁の前で、知らない人が長いこと立ち止まっていた。',e:{create:6},i:['art',6],hobby:4,rl:['aoi',8],m:'葵の個展に、自分の作品も並べてもらった'},
+  {l:'行けないけど、案内状を部屋に貼る',r:'そのタイトルを毎朝見るたびに、少し笑ってしまう。まだ、なにものでもない。それでいい、と。',e:{calm:2,self:2},m:'葵の個展の案内状を、部屋の壁に貼った'}]},
+ {id:'a_hospital',st:['any'],y:[2,5],t:'病院からの電話',x:'{P}が倒れた、と連絡があった。命に別状はない。でも、しばらく入院が必要らしい。',c:[
+  {l:'毎週お見舞いに通う',r:'病室で、{P}と今までで一番たくさん話した。「あんたが小さかった頃ね」から始まる話を、何度も聞いた。',e:{calm:-3,self:3},i:['care',8],rl:['family',12],m:'入院した{P}のお見舞いに、毎週通った'},
+  {l:'自分のやるべきことを優先する',r:'「来なくていいから、自分のことをしなさい」と{P}は言った。その言葉に甘えた自分を、少しだけ責めた。',e:{study:3,money:3},rl:['family',-3],m:'{P}の入院中、自分のことを優先した'},
+  {l:'しばらく実家に戻る',r:'家のことを全部やってみて、{P}がどれだけのことをしてきたのか知った。',e:{money:-3,calm:1,self:2},i:['cook',4],rl:['family',8],m:'{P}の入院中、実家に戻って家のことをした'}]},
+ {id:'a_night_call',st:['any'],y:[1,5],c0:()=>S.rel.haruka.v>=30,t:'午前二時の着信',x:'午前二時。遥先輩から着信があった。出ると、しばらく何も聞こえなかった。\n「……ごめん。誰かの声が聞きたくて」',c:[
+  {l:'朝まで話を聞く',r:'先輩は少しずつ話した。{I}は相づちしか打てなかった。外が明るくなるころ、先輩は「明日、病院行ってみる」と言った。',e:{calm:-2,self:2},i:['care',6],rl:['haruka',12],m:'眠れない遥先輩の電話に、朝まで付き合った'},
+  {l:'「今から行きます」と言う',r:'始発に乗った。先輩は駅のホームで待っていた。「本当に来たよ」と、泣きながら笑った。',e:{money:-3,body:-1},rl:['haruka',14],m:'始発に乗って、遥先輩に会いに行った'},
+  {l:'少し話して、「ちゃんと寝てください」と言う',r:'「うん、ありがと」。電話は切れた。翌朝、先輩から「よく寝た」とだけ届いて、{I}は胸をなでおろした。',e:{calm:1},rl:['haruka',4],m:'夜中の遥先輩の電話に出た'}]},
+ {id:'a_reunion',st:['any'],y:[3,5],t:'同窓会の知らせ',x:'高校の同窓会の案内が届いた。出欠の返事は、来週まで。',c:[
+  {l:'出席する',r:'みんな、少しずつ違う顔になっていた。湊は酒の差し入れを持ってきて、七海は遅れてやってきた。',e:{social:5,calm:2},rl:['minato',4,'nanami',4],m:'高校の同窓会に出席した'},
+  {l:'欠席する',r:'その夜、グループに上がった集合写真を、何度か拡大して見た。',e:{calm:1,self:2},m:'同窓会を欠席した'},
+  {l:'幹事を引き受ける',r:'名簿づくり、店の予約、連絡のつかない誰か探し。当日、みんなの笑顔を見て、疲れが吹き飛んだ。',e:{social:4,calm:-2},i:['business',6],m:'同窓会の幹事をやった'}]},
+ {id:'a_rain',st:['any'],t:'何もない雨の日',x:'朝から雨。予定はない。やらなきゃいけないことは、たぶんある。',c:[
+  {l:'何もしないと決める',r:'雨の音を聞きながら、昼寝をした。起きたら、なぜか頭が少しすっきりしていた。',e:{calm:6,self:1},m:'雨の日に、何もしないと決めた'},
+  {l:'部屋を片づける',r:'押し入れの奥から、小学生のころの作文が出てきた。「将来の夢」の欄に、{I}は何と書いていたか。読んで、少し笑って、少し泣いた。',e:{self:6},i:['write',3],m:'部屋を片づけて、小学生のころの作文を見つけた'},
+  {l:'傘をさして外に出る',r:'雨の日の町は、いつもと違う匂いがした。水たまりに映る空を、しばらく眺めていた。',e:{body:2,calm:2},i:['nature',4],m:'雨の日に、傘をさして町を歩いた'}]},
+ {id:'a_mori',st:['any'],y:[3,5],c0:()=>S.rel.mori.v>=30,t:'先生の退職',x:'森先生が、今年度で学校を辞めると聞いた。「小さな劇団に入るらしい」と。\n五十を過ぎて、もう一度。',c:[
+  {l:'手紙を書く',r:'返事は来なかった。代わりに、劇団の公演チケットが一枚届いた。',e:{self:2},i:['write',4],rl:['mori',10],m:'学校を辞めて劇団に入る森先生に、手紙を書いた'},
+  {l:'会いに行く',r:'「遅すぎるって、みんな言うんだよ」と先生は笑った。「でもね、今の自分が一番若いんだ」',e:{self:5},i:['teach',3],rl:['mori',12],m:'劇団に入る森先生に会いに行った'},
+  {l:'うわさで聞くだけにする',r:'すごいな、と思った。それだけで、少し背中を押された気がした。',e:{self:2},m:'森先生が劇団に入ったと聞いた'}]},
+ // ずっと前の選択が、あとで返ってくる出来事（echo:1 は AIオンでも優先して出る）
+ {id:'e_nanami_book',echo:1,st:['any'],y:[4,5],c0:()=>S.flags.nanamiBook,t:'一冊の絵本',x:'本屋の新刊コーナーに、見覚えのあるクマがいた。雨宿りをしているクマ。作者の名前は、白石七海。\n帯には「医学生が描いた、はじめての絵本」と書いてあった。\nあの試験前夜の電話を、{I}は思い出していた。',c:[
+  {l:'すぐに七海に連絡する',r:'「あの夜、{N}が『ずるいこと』言ったからだよ」と七海は笑った。医学部は続けている。絵本も描き続ける。両方を選ぶことにしたのだと言った。',e:{self:3,calm:3},rl:['nanami',12],m:'七海の絵本が本になった。あの夜の言葉が、届いていた'},
+  {l:'買って、何度も読む',r:'最後のページで、クマは雨の中へ歩き出していた。傘も持たずに、楽しそうに。',e:{self:4},i:['write',5],m:'七海の絵本を買って、何度も読んだ'},
+  {l:'自分も何かを形にしようと決める',r:'七海が踏み出したなら、{I}も。机に向かって、ずっと頭の中にあったものを書き出しはじめた。',e:{create:5,self:3},hobby:8,m:'七海の絵本に背中を押され、自分も何かを形にしはじめた'}]},
+ {id:'e_warehouse',echo:1,st:['any'],y:[4,5],c0:()=>S.flags.warehouse,t:'倉庫が、祭りになる',x:'湊と始めた、月に一度の倉庫ライブ。いつの間にか町内会が協力してくれるようになり、今年は商店街の祭りのメインステージになることが決まった。\n「お前があのとき『一緒にやろう』って言ったからだぞ」と湊が言った。',c:[
+  {l:'運営を本気でやる',r:'祭りの日、商店街には見たことのない数の人がいた。湊の酒屋の前には、行列ができていた。',e:{social:5,calm:-2},i:['business',8],rl:['minato',10],m:'湊と始めた倉庫ライブが、町の祭りになった'},
+  {l:'自分もステージに立つ',r:'下手だった。高校の文化祭と同じくらい。でも、客席は昔よりずっと大きく揺れていた。',e:{create:5},i:['music',8],rl:['minato',10],m:'町の祭りで、湊と同じステージに立った'},
+  {l:'湊に任せて、客席から見る',r:'ステージの上の湊は、もう{I}の知っている湊じゃなかった。それがうれしくて、少しだけさびしかった。',e:{calm:3},rl:['minato',5],m:'町の祭りで、ステージの湊を客席から見た'}]},
+ {id:'e_aoi_promise',echo:1,st:['any'],y:[3,5],c0:()=>S.flags.aoiPromise||S.flags.aoiShow,t:'約束、覚えてる？',x:'知らない番号から、写真が一枚だけ届いた。高校の屋上。夕焼け。\nその下に、一行だけ。「約束、覚えてる？　葵」',c:[
+  {l:'「覚えてる」と返して、会いに行く',r:'葵は、遠い港町で写真館の見習いをしていた。「連絡くれる人、本当にいたんだね」と、葵は泣きそうな顔で笑った。',e:{money:-4,self:3},i:['art',4,'world',3],rl:['aoi',15],m:'約束どおり、遠くの町にいる葵に会いに行った'},
+  {l:'写真を一枚、送り返す',r:'今、{I}の見ている景色を撮って送った。次の日の朝、また一枚の写真が届いた。それから、二人の文通は写真になった。',e:{create:3},i:['art',5],rl:['aoi',10],m:'葵と、写真でやりとりするようになった'},
+  {l:'すぐには返せない',r:'何を書けばいいのかわからなかった。でも、写真はスマホの待ち受けにした。',e:{self:2},rl:['aoi',2],m:'葵からの写真に、すぐには返事ができなかった'}]},
+ {id:'e_taiga',echo:1,st:['any'],y:[4,5],c0:()=>S.flags.tomoshibi&&S.rel.taiga.v>=35,t:'「灯」を閉める日',x:'「春で、店を閉めようと思う」\n閉店後のカウンターで、大河さんが言った。「最後にもう一度、旅に出たくてね」\n壁の写真が、いつもより色あせて見えた。',c:[
+  {l:'「店、続けさせてください」と言う',r:'大河さんは長いこと黙って、それから焙煎機の鍵を{I}の手のひらに置いた。「人が帰ってこられる場所にしてくれ」',e:{self:5,money:-3},i:['cook',6,'business',8],rl:['taiga',12],f:{keepCafe:1},m:'閉店する「灯」を、引き継ぐことにした'},
+  {l:'笑って送り出す',r:'最後の営業日、店は常連でいっぱいだった。大河さんは「次は君の旅の話を聞かせてくれ」と言って、店の灯りを消した。',e:{calm:2,self:2},i:['world',5],rl:['taiga',8],m:'大河さんの最後の旅立ちを、笑って見送った'},
+  {l:'店の最後の日々を記録に残す',r:'常連さんの言葉、コーヒーの音、壁の写真。それは一冊の小さな本になって、最後の日にみんなに配られた。',e:{create:5},i:['write',6,'art',4],rl:['taiga',10],m:'「灯」の最後の日々を、一冊の本にまとめた'}]},
+ {id:'e_kids',echo:1,st:['any'],y:[4,5],c0:()=>S.flags.kids,t:'宿題係への手紙',x:'子ども食堂の代表から、封筒が届いた。中には、つたない字の手紙。\n「せんせいへ。わたしは大人になったら、せんせいみたいに、まださがしてる人になりたいです」',c:[
+  {l:'会いに行く',r:'あの子は、もう中学生になっていた。「先生、まだ探してる？」と聞かれて、{I}は「うん」と胸を張った。',e:{self:5,calm:3},i:['teach',8],m:'子ども食堂で宿題を見ていた子から、手紙が届いた'},
+  {l:'返事を書く',r:'「探すのは、こわいけど楽しいよ」と書いた。書きながら、自分に言い聞かせていた。',e:{self:4},i:['write',4,'teach',4],m:'あの子からの手紙に、返事を書いた'},
+  {l:'手紙を机の前に貼る',r:'迷ったとき、その手紙を読む。まだ探している人でいいんだと、思えるから。',e:{calm:4},m:'「まださがしてる人になりたい」という手紙を、机の前に貼った'}]},
+ {id:'e_band_no',echo:1,st:['any'],y:[3,5],c0:()=>S.flags.bandNo&&S.rel.minato.v<60,t:'あのときの文化祭',x:'湊と久しぶりに会った帰り道。湊がぽつりと言った。\n「高2の文化祭さ。お前に断られたの、けっこうこたえたんだよ」\n笑っていたけど、冗談には聞こえなかった。',c:[
+  {l:'「ごめん」と、ちゃんと謝る',r:'湊は「何年越しだよ」と言って、{I}の背中を叩いた。それから二人で、あの日のセットリストを全部歌いながら歩いた。',e:{self:3,calm:2},rl:['minato',15],m:'何年越しに、湊に文化祭のことを謝った'},
+  {l:'あのときの本当の気持ちを話す',r:'怖かったんだ、と言った。下手な自分を見せるのが。湊は「知ってたよ」と言った。',e:{self:5},rl:['minato',10],m:'文化祭を断った本当の理由を、湊に話した'},
+  {l:'笑ってごまかす',r:'湊も笑った。二人とも、それ以上は何も言わなかった。',e:{calm:-1},rl:['minato',2],m:'湊の言葉を、笑ってごまかした'}]},
+];
 
-/* ---------- 操作 ---------- */
-const KD={ArrowUp:0,w:0,W:0,ArrowRight:1,d:1,D:1,ArrowDown:2,s:2,S:2,ArrowLeft:3,a:3,A:3};
-function dirIn(d){
- if(D&&D.type==='ask'){if(d===0||d===2){D.sel=(D.sel+(d===2?1:D.n-1))%D.n;mark()}return}
- held=d;tryMove(d);
+/* ========= マイルストーン（人生の分かれ道） ========= */
+const FACULTY={music:'音楽学部',art:'芸術学部',write:'文学部',tech:'工学部',science:'理学部',sport:'スポーツ科学部',care:'看護・福祉学部',teach:'教育学部',cook:'栄養学部',nature:'農学部',business:'経済学部',world:'国際学部'};
+const SENMON={music:'音楽',art:'デザイン',write:'シナリオ',tech:'IT',science:'臨床検査',sport:'スポーツトレーナー',care:'介護福祉',teach:'保育',cook:'調理',nature:'動物看護',business:'ビジネス',world:'観光・語学'};
+function milestone(){
+  const ch=S.ch;
+  if(ch===5&&!S.ms[5])return ms5();
+  if(ch===7&&!S.ms[7])return ms7();
+  if(ch===11&&!S.ms[11])return ms11();
+  if(ch===15&&!S.ms[15])return ms15();
+  if(ch===19&&!S.ms[19])return ms19();
+  return null;
 }
-function ok(){
- if(D){D.type==='ask'?pick(D.sel):advance();return}
- action();
+function ms5(){
+  const top=topInts(3);
+  const opts=top.map(k=>({l:`大学の${FACULTY[k]}を目指す`,d:'受験勉強の日々が始まる',go:()=>{S.plan='uni';S.faculty=FACULTY[k];return {e:{study:3,calm:-2},i:[k,4],m:`進路を決めた：${FACULTY[k]}を目指す`};}}));
+  opts.push({l:`専門学校で「${SENMON[top[0]]}」を学ぶ`,d:'2年で、手に職をつける',go:()=>{S.plan='senmon';S.faculty=SENMON[top[0]];return {e:{self:3},i:[top[0],6],m:`進路を決めた：専門学校で${SENMON[top[0]]}を学ぶ`};}});
+  opts.push({l:'高校を出たら働く',d:'一足先に、社会へ',go:()=>{S.plan='work';return {e:{self:2,money:2},m:'進路を決めた：卒業したら働く'};}});
+  opts.push({l:'決めない。バイトしながら探す',d:'模索の時間を、自分で選ぶ',go:()=>{S.plan='gap';return {e:{calm:3,self:3},m:'進路を決めないことを、決めた'};}});
+  return {t:'進路希望調査',x:'高3の夏。進路希望調査の紙が、もう一度配られた。今度は「わからない」では済まない。\n森先生は言った。「どれを選んでも、選ばなかった道のことは考えるよ。それでいいんだ」',opts};
 }
-addEventListener('keydown',e=>{
- if(scene==='title'||scene==='end')return;
- const k=e.key;
- if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
- if(e.target.tagName==='BUTTON'&&(k==='Enter'||k===' '))return;
- if(k in KD){e.preventDefault();if(e.repeat&&!D)return;dirIn(KD[k]);return}
- if(k==='z'||k==='Z'||k==='Enter'||k===' '){e.preventDefault();if(!e.repeat)ok();return}
- if((k==='x'||k==='X'||k==='Escape')&&!D)menu();
-});
-addEventListener('keyup',e=>{if(KD[e.key]===held)held=null});
-document.querySelectorAll('.pad button').forEach(b=>{
- const d=+b.dataset.d;
- b.addEventListener('pointerdown',e=>{e.preventDefault();dirIn(d)});
- for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{if(held===d)held=null});
-});
-$('ba').onclick=ok;
-$('bb').onclick=()=>{if(!D)menu()};
+function ms7(){
+  if(S.plan==='uni'){
+    const p=clamp((S.stats.study-15)/55,.15,.95);
+    const pass=Math.random()<p;
+    if(pass)return {t:'合格発表',x:`スマホの画面に、自分の受験番号があった。${S.faculty}。\n{P}に見せると、{P}は何も言わずに、{I}の頭をくしゃくしゃにした。`,opts:[{l:'春から大学生になる',go:()=>{setPath('uni');return {e:{calm:6,self:2},m:`${S.faculty}に合格した`};}}]};
+    return {t:'不合格',x:`画面のどこにも、自分の番号はなかった。\n何度もスクロールした。何度見ても、なかった。`,opts:[
+      {l:'浪人して、もう一年挑戦する',go:()=>{setPath('ronin');return {e:{calm:-4,study:2},m:`${S.faculty}に落ちた。浪人を決めた`};}},
+      {l:'受かった別の大学に進む',go:()=>{S.faculty='（第二志望の）'+S.faculty.replace(/学部$/,'')+'系の学部';setPath('uni');return {e:{calm:-1,self:3},m:'第一志望に落ち、別の大学に進むことにした'};}},
+      {l:'進学はやめて、働く',go:()=>{setPath('work');return {e:{self:4,money:2},m:'不合格を機に、働くことを選んだ'};}},
+      {l:'少し立ち止まる',go:()=>{setPath('gap');return {e:{calm:2,self:2},m:'不合格のあと、立ち止まることにした'};}}]};
+  }
+  if(S.plan==='senmon')return {t:'入学許可証',x:`${S.faculty}の専門学校から、入学許可証が届いた。薄い封筒だったけど、{I}には重かった。`,opts:[{l:'春から専門学校生になる',go:()=>{setPath('senmon');return {e:{calm:3},i:[topInts(1)[0],3],m:`${S.faculty}の専門学校に入学を決めた`};}}]};
+  if(S.plan==='work'){
+    const ok=Math.random()<clamp((S.stats.social+S.stats.body)/90,.4,.95);
+    return {t:ok?'内定の電話':'面接の帰り道',x:ok?'地元の会社から、内定の電話がかかってきた。「春から、よろしくお願いします」。言いながら、声が少し震えた。':'三社目の不採用。それでも、四社目の面接官が「君は、正直だね」と言ってくれた。その会社に、{I}は春から通うことになった。',opts:[{l:'春から社会人になる',go:()=>{setPath('work');return {e:{money:3,self:2},m:'高校を卒業して、働きはじめることになった'};}}]};
+  }
+  return {t:'卒業式の帰り道',x:'みんなが次の場所を話している。{I}だけ、まだ白紙だった。でも、不思議と怖くはなかった。白紙は、何でも書けるということだから。',opts:[{l:'春からは、バイトしながら探す',go:()=>{setPath('gap');return {e:{calm:3,self:3},m:'高校を卒業した。進路は「探す」'};}}]};
+}
+function ms11(){
+  if(S.path==='ronin'){
+    const pass=Math.random()<clamp((S.stats.study-5)/50,.3,.97);
+    if(pass)return {t:'二度目の春',x:'一年越しの合格。画面の番号がにじんで見えた。予備校の自習室の、あの机のことを思い出した。',opts:[{l:'大学生になる',go:()=>{setPath('uni');return {e:{calm:6,self:4},m:'浪人の末、大学に合格した'};}}]};
+    return {t:'二度目の不合格',x:'また、番号はなかった。でも、去年ほどは泣かなかった。この一年で、何かが変わっていた。',opts:[
+      {l:'合格した別の大学に行く',go:()=>{setPath('uni');S.faculty='（第二志望の）大学';return {e:{self:4},m:'二度目の受験。第二志望の大学に進んだ'};}},
+      {l:'働きはじめる',go:()=>{setPath('work');return {e:{self:4,money:2},m:'浪人を終えて、働くことにした'};}},
+      {l:'バイトしながら、別の道を探す',go:()=>{setPath('gap');return {e:{calm:3,self:3},m:'受験をやめて、別の道を探すことにした'};}}]};
+  }
+  if(S.path==='gap')return {t:'一年目の冬',x:'高校を出て、もうすぐ一年。バイトにも慣れた。慣れたことが、少し怖くなってきた。',opts:[
+    {l:'もう一度、進学を目指す',go:()=>{setPath('ronin');return {e:{study:3,self:3},m:'一年の模索のあと、進学を目指すことにした'};}},
+    {l:'ちゃんと就職する',go:()=>{setPath('work');return {e:{money:3,self:2},m:'模索の一年を経て、就職を決めた'};}},
+    {l:`好きな「${INT_JA[topInts(1)[0]]}」で、小さく仕事を始める`,go:()=>{setPath('free');return {e:{self:5,money:-3},i:[topInts(1)[0],8],m:`「${INT_JA[topInts(1)[0]]}」で、小さく仕事を始めた`};}},
+    {l:'もう少し、このまま探す',go:()=>({e:{calm:3,self:2},m:'もう少し、模索を続けることにした'})}]};
+  if(S.path==='work')return {t:'一年目の冬',x:'仕事を始めて、もうすぐ一年。できることは増えた。でも、ときどき、窓の外ばかり見ている自分に気づく。',opts:[
+    {l:'この仕事を続ける',go:()=>({e:{money:3,calm:2},m:'一年働いて、この仕事を続けると決めた'})},
+    {l:'辞めて、学び直す',go:()=>{setPath('ronin');return {e:{self:5,money:-4},m:'仕事を辞めて、学び直すことにした'};}},
+    {l:'働きながら、休日に好きなことを育てる',go:()=>({e:{self:3,calm:-1},hobby:8,f:{sideWork:1},m:'働きながら、休日に好きなことを育てはじめた'})}]};
+  if(S.path==='uni')return {t:'大学1年の冬',x:'大学生活にも慣れた。単位も、なんとかなりそう。でも、このまま四年が過ぎていくことが、急にこわくなった。',opts:[
+    {l:'今の学びを、とことん深める',go:()=>({e:{study:5},f:{lab:1},i:['science',4],m:'大学1年の冬、学びを深めると決めた'})},
+    {l:'留学の準備を始める',go:()=>({e:{study:2,money:-3},i:['world',8],f:{abroadPrep:1},m:'大学1年の冬、留学の準備を始めた'})},
+    {l:'大学の外で、何かを始める',go:()=>({e:{self:3,social:2},hobby:8,f:{outside:1},m:'大学の外で、自分の活動を始めた'})},
+    {l:'今のペースを大切にする',go:()=>({e:{calm:5},m:'大学1年の冬、自分のペースを大切にすると決めた'})}]};
+  return null;
+}
+function ms15(){
+  if(S.path==='senmon')return {t:'専門学校の卒業',x:`二年間はあっという間だった。${S.faculty}の技術は、まだ半人前。でも、手が覚えていることがある。`,opts:[
+    {l:'学んだことを活かして就職する',go:()=>{setPath('work');return {e:{money:4,self:2},m:`専門学校を卒業し、${S.faculty}の仕事に就いた`};}},
+    {l:'フリーランスで挑戦する',go:()=>{setPath('free');return {e:{self:5,money:-3,calm:-2},m:'専門学校を卒業し、フリーランスとして独立した'};}},
+    {l:'大学に編入して、もっと学ぶ',go:()=>{setPath('uni');S.faculty=S.faculty+'を深める学部';return {e:{study:4,money:-3},m:'専門学校から大学に編入した'};}}]};
+  return {t:'二十歳の冬',x:'成人式の帰り道。振袖やスーツの人たちが、駅前で写真を撮っている。\n「大人」になったはずなのに、中身は何も変わっていない気がした。これから、何を大切にしていこう。',opts:[
+    {l:'学ぶことを大切にしたい',go:()=>({e:{study:4,self:2},f:{focus:'学び'},m:'二十歳の冬、学ぶことを大切にしようと思った'})},
+    {l:'人とのつながりを大切にしたい',go:()=>({e:{social:4,self:2},f:{focus:'人'},m:'二十歳の冬、人とのつながりを大切にしようと思った'})},
+    {l:'自分で何かをつくりたい',go:()=>({e:{create:4,self:2},f:{focus:'つくる'},m:'二十歳の冬、自分で何かをつくろうと思った'})},
+    {l:'自分の時間を大切にしたい',go:()=>({e:{calm:6,self:2},f:{focus:'自分'},m:'二十歳の冬、自分の時間を大切にしようと思った'})}]};
+}
+function ms19(){
+  if(S.path==='uni'&&pathYear()>=3){
+    const opts=[
+      {l:'就職活動をする',d:'スーツを着て、社会の入口へ',go:()=>{S.after='job';return {e:{social:3,calm:-3},i:['business',3],m:'就職活動を始めた'};}},
+      {l:'大学院に進む',d:'問いを、もっと深く',go:()=>{S.after='grad';return {e:{study:5},i:['science',5],m:'大学院に進むことにした'};}},
+      {l:'起業の準備をする',d:'自分で道をつくる',go:()=>{S.after='startup';return {e:{self:4,money:-3,calm:-2},i:['business',8],m:'卒業後、起業すると決めた'};}},
+      {l:'卒業後は決めずに、探し続ける',d:'もう一度、立ち止まる',go:()=>{S.after='search';return {e:{calm:3,self:4},m:'卒業後の進路を、あえて決めなかった'};}},
+    ];
+    if(S.flags.abroadPrep)opts.splice(2,0,{l:'海外へ行く',d:'準備してきたことを、今',go:()=>{S.after='abroad';return {e:{self:4,money:-4},i:['world',10],m:'卒業後、海外へ行くと決めた'};}});
+    return {t:'大学3年の冬',x:'就活サイトの登録画面、大学院の説明会、友人の「起業する」。周りのみんなが、一斉に「その先」を語りはじめた。\n{I}は、何を選ぶ？',opts};
+  }
+  const top=topInts(1)[0];
+  return {t:'三度目の分かれ道',x:'高校を出て、三年が過ぎようとしている。同級生の多くが「卒業後」を話しはじめた。{I}はもう、少し先を歩いている。そして、少し迷っている。',opts:[
+    {l:'今の道を、そのまま進む',go:()=>({e:{calm:3,money:3},m:'三年目の冬、今の道を進むと決めた'})},
+    {l:`「${INT_JA[top]}」を仕事にする`,go:()=>{if(S.path!=='free')setPath('free');return {e:{self:5,money:-3},i:[top,8],m:`「${INT_JA[top]}」を仕事にすると決めた`};}},
+    {l:'海外へ出てみる',go:()=>{setPath('abroad');return {e:{self:4,money:-5},i:['world',10],m:'三年目の冬、海外へ出ることにした'};}},
+    {l:'もう一度学ぶ',go:()=>{setPath('uni');S.faculty='社会人入試で入った学部';return {e:{study:4,money:-4},m:'三年目の冬、大学で学び直すことにした'};}}]};
+}
+function setPath(p){if(S.path!==p&&S.path!=='hs')S.turns=(S.turns||0)+1;S.path=p;S.pathStart=S.ch+1;}
 
-/* ---------- 敵づくり ---------- */
-const mk=()=>clean({name:$('mn').value,pat:$('mp').value,col:+$('mc').value,style:+$('ms').value,cry:$('mq').value});
-function preview(){const c=mk()||{pat:$('mp').value,col:+$('mc').value};sprite($('mkv'),PAT[c.pat],palOf(c))}
-function mstat(t){$('mstat').textContent=t}
-function netMsg(){
- const mine=load('kiri-mine');
- if(net)mstat(`オンライン：みんなの敵 ${others.length}体が出現中。`+(mine?`あなたの「${mine.name}」も登録ずみ。`:''));
- else mstat(mine?`「${mine.name}」はこの端末に保存ずみ。オンラインで開くと登録され、出現するようになります。`:'いまはオフラインです。作った敵はこの端末に保存され、オンラインのときに登録されます。');
-}
-let devId=load('kiri-dev');
-if(!devId){devId=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));store('kiri-dev',devId)}
-async function refresh(){
- try{const r=await fetch('/api/enemies',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();others=(j.enemies||[]).map(clean).filter(Boolean);net=true}
- catch(e){net=null}
- netMsg();
-}
-async function upload(c){
- try{
-  const r=await fetch('/api/enemies',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...c,id:devId})});
-  if(!r.ok)throw 0;store('kiri-mine',{...c,up:1});await refresh();return true;
- }catch(e){mstat('いまは登録できませんでした（通信できないようです）。この端末には保存したので、次に開いたとき自動で登録します。');return false}
-}
-['mn','mp','mc','ms','mq'].forEach(i=>$(i).addEventListener('input',preview));
-$('msave').onclick=async()=>{
- const c=mk();if(!c){mstat('名前を入れてください。');$('mn').focus();return}
- store('kiri-mine',c);$('msave').textContent='作り直して上書き';
- if(await upload(c))netMsg();
+/* ========= エンディング ========= */
+const ENDINGS={
+  search:{t:'まだ、なにものでもない',d:'目標を決めないまま、それでも歩き出した'},
+  rest:{t:'立ち止まる勇気',d:'疲れた自分を、ちゃんと休ませた'},
+  world:{t:'海の向こうへ',d:'知らない世界に、自分の足で立った'},
+  scholar:{t:'問いを抱えて',d:'答えより、問いを選んだ'},
+  maker:{t:'自分で道をつくる',d:'誰も用意していない道を歩き出した'},
+  bond:{t:'誰かのそばで',d:'人を支えることを、生き方にした'},
+  artist:{t:'つくる人',d:'心の中のものを、形にし続ける'},
+  detour:{t:'遠回りの地図',d:'何度も道を変えて、たどり着いた'},
+  ground:{t:'地に足をつけて',d:'毎日を積み重ねることを選んだ'},
+  start:{t:'はじまりの日',d:'見つけた目標に向かって、一歩目を踏んだ'},
+  together:{t:'灯のともる場所',d:'大切な人たちと、同じ町で生きていく'},
 };
-(function initMaker(){
- const m=load('kiri-mine');
- if(m){const c=clean(m);if(c){$('mn').value=c.name;$('mp').value=c.pat;$('mc').value=c.col;$('ms').value=c.style;$('mq').value=c.cry;$('msave').textContent='作り直して上書き'}}
- preview();netMsg();
+function endingKind(){
+  const st=S.stats;
+  if(st.calm<20)return 'rest';
+  if(!S.goal)return 'search';
+  const gk=S.goal.k;
+  if(S.after==='abroad'||S.path==='abroad')return 'world';
+  if(S.after==='grad')return 'scholar';
+  if(S.after==='startup'||S.path==='free')return 'maker';
+  if((gk==='care'||gk==='teach')&&st.social>=45)return 'bond';
+  if(['music','art','write'].includes(gk)&&st.create>=50)return 'artist';
+  if((S.turns||0)>=2)return 'detour';
+  if(relList().filter(([k,r])=>r.v>=75).length>=3)return 'together';
+  if(S.path==='work'||S.after==='job')return 'ground';
+  return 'start';
+}
+function fixedEnding(kind){
+  const bf=bestFriend();
+  const mem=S.log.filter(l=>l.ch>=2).map(l=>l.t);
+  const pick=[];while(mem.length&&pick.length<3){pick.push(mem.splice(Math.floor(Math.random()*mem.length),1)[0]);}
+  const place={uni:'大学のキャンパス',work:'職場へ向かう駅のホーム',senmon:'学校の実習室',ronin:'予備校の前の交差点',gap:'喫茶店「灯」のカウンター',free:'散らかった仕事部屋',abroad:'空港の出発ロビー'}[S.path]||'駅のホーム';
+  const close={
+    search:'目標はまだ、見つかっていない。でも、探している自分のことを、{I}はもう恥ずかしいとは思わない。まだ、なにものでもない。だから、なんにでもなれる。',
+    rest:'がんばれなかった季節があった。でも、休むことを選べた自分を、今は少しだけ誇らしく思う。また歩き出すのは、明日でも、来年でもいい。',
+    world:'知らない言葉、知らない空。怖さと同じだけ、胸が高鳴っている。いつか、この景色の話を「灯」で大河さんにしよう。',
+    scholar:'答えはまだ遠い。だからこそ、この問いを手放さずにいたい。わからないことを、わからないまま愛せるようになった。',
+    maker:'誰かが用意してくれた道は、もうない。あるのは、自分で引いた細い線だけ。その線の先に何があるか、見に行こう。',
+    bond:'誰かの「ありがとう」が、{I}をここまで連れてきた。今度は{I}が、誰かのそばにいる番だ。',
+    artist:'心の中にあったものが、少しずつ形になっていく。上手じゃなくていい。{I}にしか作れないものを、作り続けよう。',
+    detour:'何度も道を変えた。遠回りだと笑われたこともある。でも、その遠回りの全部が、今の{I}の地図になっている。',
+    ground:'特別なことは起きない毎日。でも、その一日一日を積み重ねることが、{I}の選んだ生き方だ。',
+    start:'見つけた目標は、まだ小さな灯りにすぎない。でも、その灯りがある限り、{I}は迷っても戻ってこられる。',
+    together:'離れていった人も、そばにいてくれた人も。この町の灯りのひとつひとつに、誰かの顔が浮かぶ。',
+  }[kind];
+  const text=[
+    `22歳の春。{I}は、${place}に立っている。`,
+    `高校2年の春、校門の前で、{I}はまだ何者でもなかった。進路調査票の白い欄を前に、ただ途方に暮れていた。`,
+    pick.length?`あれから、いろんなことがあった。${pick.map(p=>'「'+T(p)+'」').join('、')}。そのどれもが、今の{I}をつくっている。`:'',
+    bf?`${bf.name}とは、今も連絡を取り合っている。${bf.v>=70?'あの頃と変わらない調子で、くだらない話をする。':'たまにだけど、それで十分だ。'}`:'',
+    S.goal?`「${S.goal.text}」――いつかノートに書いたその言葉を、{I}はまだ手放していない。`:'',
+    (S.blank||0)>=3?`何もしないと決めた日が、${S.blank}日あった。あの空白がなかったら、今の{I}はいない。`:'',
+    S.flags.keepCafe?'春から、「灯」の看板を出すのは{I}だ。':'',
+    close,
+  ].filter(Boolean).map(T).join('\n');
+  const letter=T(`16歳の{I}へ。\n\nいま、何がしたいのかわからなくて、焦っていると思う。大丈夫、とは言わない。たぶん、もっと迷うから。\nでも、その迷った時間は、ひとつも無駄にならなかったよ。${bf?bf.name+'のこと、大事にして。':''}\nゆっくりでいい。ちゃんと、あなたの人生になっていくから。\n\n22歳の{I}より`);
+  const fut={
+    search:'27歳の{I}より。\n結局ね、まだ「これだ」っていう一つには決めていない。でも、探しながら出会ったものが、いつの間にか仕事になって、友だちになって、帰る場所になった。22歳のきみが不安なのは知ってる。その不安ごと、ちゃんと連れてきたよ。',
+    rest:'27歳の{I}より。\nあの春、休むことを選んでくれてありがとう。あれから少しずつ、また歩けるようになった。走れない日もある。でも、もう自分を責めたりはしない。',
+    world:'27歳の{I}より。\n言葉が通じなくて泣いた夜も、今では笑い話。この国の友だちが、今度きみの町を見てみたいって言ってる。「灯」に連れていくつもり。',
+    scholar:'27歳の{I}より。\nあの問いには、まだ答えが出ていない。でも、問いの形が少しずつ変わってきた。それが、たまらなく面白い。',
+    maker:'27歳の{I}より。\n失敗した数なら、誰にも負けない。それでも、まだ続けている。きみが引いたあの細い線は、少しずつ太くなっているよ。',
+    bond:'27歳の{I}より。\n今日も「ありがとう」を言われて、「ありがとう」を言った。それだけの一日が、いちばん好きな一日になった。',
+    artist:'27歳の{I}より。\n作ったものを、知らない誰かが「好き」と言ってくれた。16歳のきみの落書きは、ちゃんとここまでつながっているよ。',
+    detour:'27歳の{I}より。\nまた一回、道を変えた。笑っていいよ。でもね、どの道にも、ちゃんと意味があった。地図は、まだ広がっている。',
+    ground:'27歳の{I}より。\n毎日は相変わらず地味だけど、昨日より少しだけ上手くなった自分がいる。それを見つけるのが、今の楽しみ。',
+    start:'27歳の{I}より。\nあの目標は、少し形を変えて、今もここにある。小さな灯りだったものが、誰かの道を照らすくらいにはなったよ。',
+    together:'27歳の{I}より。\nこの町には、相変わらずみんながいる。集まるたびに、高校の頃の話をする。何回しても、同じところで笑ってしまう。',
+  }[kind];
+  return {title:ENDINGS[kind].t,text,letter,future:T(fut)};
+}
+/* ========= 選択の傾向 ========= */
+const AX_JA={adv:'挑戦',bond:'つながり',inner:'内省',steady:'積み重ね'};
+const AX_ADJ={adv:'飛び込んでいく',bond:'人を想う',inner:'立ち止まって考える',steady:'こつこつ進む'};
+const AX_NOUN={adv:'旅人',bond:'灯台守',inner:'哲学者',steady:'職人'};
+function tendency(){
+  const t=S.tally||{adv:1,bond:1,inner:1,steady:1};
+  const sum=Object.values(t).reduce((a,b)=>a+b,0)||1;
+  const pct={};for(const k in AX_JA)pct[k]=Math.round((t[k]||0)/sum*100);
+  const o=Object.keys(AX_JA).sort((a,b)=>(t[b]||0)-(t[a]||0));
+  return {pct,type:AX_ADJ[o[1]]+AX_NOUN[o[0]]};
+}
+function tendCard(tn){
+  const c=el('div',null,el('h3',{style:'margin-top:18px'},'あなたの選択の傾向'),el('div',{class:'goal',style:'text-align:center;font-size:1.15rem'},tn.type));
+  for(const k in AX_JA)c.append(el('div',{class:'stat'},el('b',null,AX_JA[k]),el('div',{class:'bar'},el('i',{style:`width:${tn.pct[k]}%`})),el('span',null,tn.pct[k]+'%')));
+  return c;
+}
+
+/* ========= AI ========= */
+function aiState(){
+  return {
+    name:S.name,pron:S.pron,trait:S.trait,family:FAMILIES[S.family].role,
+    when:when(),age:age(S.ch),stage:stage()+(S.faculty&&['uni','senmon'].includes(S.path)?`（${S.faculty}）`:''),
+    goal:S.goal?S.goal.text:'',stats:S.stats,interests:S.interests,
+    rel:relList().map(([k,r])=>({name:r.name,role:k==='family'?FAMILIES[S.family].role:r.role,v:r.v})),
+    log:S.log.slice(-10).map(l=>`${whenLabel(l.ch)}: ${T(l.t)}`),
+    recent:S.recent||[],
+    keys:S.log.filter(l=>l.key).map(l=>`${whenLabel(l.ch)}: ${T(l.t)}`),
+    blank:S.blank||0,
+  };
+}
+function whenLabel(ch){return `${age(ch)}歳の${SEASONS[season(ch)]}`;}
+async function callAI(body){
+  const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({dev:DEV,state:aiState()},body))});
+  if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(j.error||'error');e.status=r.status;e.scope=j.scope;throw e;}
+  return r.json();
+}
+function aiFailed(e){
+  if(e.status===429&&e.error!=='busy')toast(e.scope==='device'?'今日のAI生成の回数を使い切りました。ここからは用意された物語で進みます。':'今日はAIが混み合っています。用意された物語で進みます。',4200);
+  else toast('AIにつながらなかったので、用意された物語で進みます。');
+}
+const useAI=()=>cfg.ai&&aiReady;
+
+/* ========= 画面 ========= */
+let view='play'; // play | status | log | people
+function header(){
+  const h=el('div',{class:'top'},
+    el('div',null,el('div',{class:'when'},`${age(S.ch)}歳の${SEASONS[season(S.ch)]}`),el('div',{class:'stage'},stage()+(S.faculty&&['uni','senmon'].includes(S.path)?'・'+S.faculty:''))),
+    el('div',{class:'tabs'},...[['play','物語'],['status','自分'],['people','人'],['log','年表']].map(([k,l])=>el('button',{class:'tab'+(view===k?' on':''),on:{click:()=>{view=k;render();}}},l))));
+  return h;
+}
+function render(){
+  document.body.dataset.season=S?season(Math.min(S.ch,LAST_CH)):0;
+  app.textContent='';
+  if(!S)return titleScreen();
+  app.append(header());
+  if(view==='status')return statusView();
+  if(view==='people')return peopleView();
+  if(view==='log')return logView();
+  const f={intro:introView,daily:dailyView,event:eventView,result:resultView,milestone:milestoneView,msdone:msDone,goal:goalView,summary:summaryView,ending:endingView}[S.phase];
+  (f||introView)();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* --- タイトル --- */
+function titleScreen(){
+  app.append(el('div',{class:'title fade'},
+    el('h1',null,'まだ、なにものでもない'),
+    el('div',{class:'tag'},'高校2年の春から、22歳の春まで。','魔王はいない。地図もない。','選んだことだけが、あなたの道になる。')));
+  const c=el('div',{class:'card fade'});
+  for(let i=0;i<SLOTS;i++){
+    const d=load(i);
+    if(d)c.append(btn(`つづきから（${i+1}）`,()=>{slot=i;S=d;view='play';render();},{desc:`${d.name}・${d.ch>LAST_CH?'エンディング':`${16+Math.floor(d.ch/4)}歳の${SEASONS[d.ch%4]}`}${d.goal?'・目標あり':''}`}));
+  }
+  const free=[...Array(SLOTS).keys()].find(i=>!load(i));
+  c.append(btn('はじめから',()=>{slot=free!=null?free:0;if(free==null&&!confirmOverwrite())return;createScreen();},{main:true}));
+  c.append(el('div',{class:'row'},btn('みんなの人生',livesScreen,{ghost:true}),btn('エンディング図鑑',endsScreen,{ghost:true}),btn('設定',settingsScreen,{ghost:true})));
+  c.append(el('p',{class:'sub small'},aiReady?(cfg.ai?'AIが、あなたの選択に合わせて物語を書きます（オン）':'AIはオフ。用意された物語で進みます'):'いまは用意された物語で進みます（AIは未接続）'));
+  app.append(c);
+}
+function confirmOverwrite(){slot=0;return true;}
+async function publishLife(){
+  if(busy)return;busy=true;
+  const tn=tendency();
+  const others=S.log.filter(l=>!l.key&&l.ch>=1).map(l=>T(l.t));
+  const mem=[];while(others.length&&mem.length<5)mem.push(others.splice(Math.floor(Math.random()*others.length),1)[0]);
+  try{
+    const r=await fetch('/api/lives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,name:S.name,kind:S.endKind,goal:S.goal?S.goal.text:'',route:S.log.filter(l=>l.key).map(l=>`${whenLabel(l.ch)}　${T(l.t)}`).slice(-8),memories:mem,tend:tn.pct,type:tn.type,blank:S.blank||0})});
+    if(!r.ok)throw new Error();
+    S.published=1;save();toast('公開しました');render();
+  }catch(e){toast('公開できませんでした。時間をおいて試してください');}
+  finally{busy=false;}
+}
+async function livesScreen(){
+  const back=S;
+  app.textContent='';
+  const c=el('div',{class:'card fade'},el('h2',null,'みんなの人生'),el('p',{class:'sub'},'ほかのプレイヤーがたどった、22歳の春までの道。'),loading('読みこんでいます'));
+  app.append(c);
+  let lives=[];
+  try{const r=await fetch('/api/lives');if(r.ok)lives=(await r.json()).lives||[];}catch(e){}
+  c.lastChild.remove();
+  if(!lives.length)c.append(el('p',null,'まだ誰の人生も公開されていません。最初の一人になってみませんか。'));
+  for(const L of lives){
+    const d=el('div',{class:'card',style:'box-shadow:none;border:1.5px solid var(--line);margin:10px 0'},
+      el('div',{class:'sub small'},`ENDING：${(ENDINGS[L.kind]||{}).t||''}`),
+      el('h3',null,`${L.name}　―　${L.type||''}`),
+      el('div',{class:'goal',style:L.goal?'':'border-color:#bbb;color:#888'},L.goal?'目標：'+L.goal:'目標：まだ探している'));
+    if(L.route&&L.route.length){const l=el('div',{class:'log'});L.route.forEach(x=>l.append(el('div',{class:'e'},x)));d.append(el('p',{class:'sub small'},'分かれ道での選択'),l);}
+    if(L.memories&&L.memories.length)d.append(el('p',{class:'sub small'},'思い出'),...L.memories.map(m=>el('span',{class:'chip'},m)));
+    if(L.blank)d.append(el('p',{class:'sub small'},`空白の日：${L.blank}日`));
+    c.append(d);
+  }
+  c.append(btn('もどる',()=>{S=back;render();},{ghost:true}));
+}
+function settingsScreen(){
+  app.textContent='';
+  const c=el('div',{class:'card fade'},el('h2',null,'設定'));
+  c.append(el('h3',null,'AIによる物語生成'));
+  c.append(el('p',{class:'sub'},aiReady?'オンにすると、出来事と結果をAIがその場で書きます。自分で行動を書くこともできます。1回の生成に10〜20秒ほどかかります。':'サーバーにAIが設定されていないため、いまは使えません。'));
+  c.append(btn(cfg.ai?'AI：オン':'AI：オフ',()=>{cfg.ai=!cfg.ai;saveCfg();settingsScreen();},{disabled:!aiReady}));
+  c.append(el('h3',null,'セーブデータ'));
+  for(let i=0;i<SLOTS;i++){const d=load(i);if(d)c.append(btn(`スロット${i+1}を消す（${d.name}）`,()=>{if(c.dataset.del==i){localStorage.removeItem('mada-save-'+i);settingsScreen();}else{c.dataset.del=i;toast('もう一度押すと消えます');}}));}
+  c.append(btn('もどる',()=>{S=null;render();},{ghost:true}));
+  app.append(c);
+}
+function endsScreen(){
+  app.textContent='';
+  const got=endsGot();
+  const c=el('div',{class:'card fade'},el('h2',null,'エンディング図鑑'),el('p',{class:'sub'},`${Object.keys(got).length} / ${Object.keys(ENDINGS).length}`));
+  const g=el('div',{class:'ends'});
+  for(const k in ENDINGS){const h=got[k];g.append(el('div',{class:h?'got':''},el('b',null,h?ENDINGS[k].t:'？？？'),h?ENDINGS[k].d:'まだ見ていない',h?el('div',{class:'sub small'},`${h.name}（${h.date}）`):null));}
+  c.append(g,btn('もどる',()=>{S=null;render();},{ghost:true}));
+  app.append(c);
+}
+
+/* --- 主人公をつくる --- */
+function createScreen(){
+  app.textContent='';
+  const pick={pron:'私',trait:'慎重',family:'両親と弟',likes:[]};
+  const c=el('div',{class:'card fade'},el('h2',null,'あなたのこと'));
+  const name=el('input',{type:'text',maxlength:8,placeholder:'名前（8文字まで）',value:''});
+  c.append(el('h3',null,'名前'),name);
+  function group(title,key,opts,multi){
+    const w=el('div');
+    c.append(el('h3',{style:'margin-top:16px'},title),w);
+    const draw=()=>{w.textContent='';for(const o of opts){const on=multi?pick[key].includes(o):pick[key]===o;w.append(el('label',{class:'opt'+(on?' on':''),on:{click:()=>{if(multi){const a=pick[key];if(a.includes(o))a.splice(a.indexOf(o),1);else{if(a.length>=2)a.shift();a.push(o);}}else pick[key]=o;draw();}}},multi?INT_JA[o]:o));}};
+    draw();
+  }
+  group('一人称','pron',PRONS);
+  group('性格','trait',Object.keys(TRAITS));
+  group('家族','family',Object.keys(FAMILIES));
+  group('なんとなく好きなもの（2つまで）','likes',INTS,true);
+  const err=el('p',{class:'sub',style:'color:#a33'});
+  c.append(err,btn('この人生をはじめる',()=>{
+    const n=name.value.trim().slice(0,8);
+    if(!n){err.textContent='名前を入れてください';return;}
+    newGame(n,pick);
+  },{main:true}),btn('もどる',()=>{S=null;render();},{ghost:true}));
+  app.append(c);
+}
+function newGame(name,p){
+  const stats={study:30,body:30,create:25,social:30,self:15,money:20,calm:60};
+  for(const k in TRAITS[p.trait])stats[k]=clamp(stats[k]+TRAITS[p.trait][k],0,100);
+  const interests={};INTS.forEach(k=>interests[k]=5+Math.floor(Math.random()*6));
+  (p.likes.length?p.likes:[rnd(INTS)]).forEach(k=>interests[k]=28);
+  const rel=JSON.parse(JSON.stringify(CAST));rel.family.role=FAMILIES[p.family].role;
+  S={v:1,name,pron:p.pron,trait:p.trait,family:p.family,ch:0,phase:'intro',stats,interests,rel,path:'hs',pathStart:0,plan:null,faculty:null,after:null,goal:null,log:[],flags:{},ms:{},seen:[],acts:0,recent:[],turns:0,chStart:null,lastGoalOffer:-9,scene:null,res:null,created:Date.now()};
+  view='play';save();render();
+}
+
+/* --- 季節のはじまり --- */
+const INTRO=[
+  ['桜が散りはじめた通学路。今年も、同じ道を歩く。','蝉の声。教室の窓から入る風が、ぬるい。','金木犀の匂いがすると、なぜか少しさびしくなる。','吐く息が白い。一年が、もうすぐ終わる。'],
+  ['三年生。黒板の端に、受験までの日数が書かれた。','最後の夏。何を「最後」にしたいのか、まだわからない。','進路が決まった人と、決まっていない人。教室の空気が、少しずつ分かれていく。','卒業が近い。この制服を着るのも、あと少し。'],
+];
+function introView(){
+  if(S.chStart==null){S.chStart={stats:{...S.stats},log:S.log.length};S.acts=0;S.recent=[];save();}
+  const y=year(S.ch),se=season(S.ch);
+  let line=y<2?INTRO[y][se]:rnd(['新しい季節が来た。','季節がめぐる。{I}は、少しずつ変わっている。','カレンダーをめくる。また、新しい三か月。']);
+  if(y>=2&&se===0)line='春。'+{uni:'キャンパスに、新しい顔があふれている。',work:'職場に、新しい後輩が来た。',senmon:'実習が本格的に始まる。',ronin:'予備校の窓から、桜が見える。',gap:'みんなが新しい場所へ行く季節。{I}は、自分のペースで。',free:'仕事の依頼が、少しずつ増えてきた。',abroad:'知らない国の、知らない春。'}[S.path];
+  app.append(el('div',{class:'chapter fade'},
+    el('div',{class:'big'},SEASONS[se]),
+    el('div',{class:'mid'},`${age(S.ch)}歳　${stage()}`),
+    el('p',null,T(line)),
+    S.goal?el('div',{class:'pill'},'目標：'+S.goal.text):el('div',{class:'pill'},'目標：まだ、ない')));
+  app.append(el('div',{class:'card fade'},btn('この季節をすごす',()=>{S.phase='daily';save();render();},{main:true})));
+}
+
+/* --- 日常 --- */
+function dailyView(){
+  const c=el('div',{class:'card fade'});
+  c.append(el('h2',null,`この季節、どうすごす？（${S.acts}/3）`));
+  if(S.lastLine)c.append(el('div',{class:'story fade'},el('p',null,T(S.lastLine.t))),chips(S.lastLine.ch));
+  if(S.stats.calm<15)c.append(el('p',{class:'sub',style:'color:#a33'},'最近、少し疲れているみたいだ。休むことも、大事な選択。'));
+  if(S.acts>=3){
+    c.append(btn('季節が進む…',()=>{S.lastLine=null;S.phase='event';S.scene=null;S.res=null;save();render();},{main:true}));
+    app.append(c);return;
+  }
+  if(S.acts===0)c.append(btn('この季節を、まるごと空白にする',()=>{
+    apply({e:{calm:12,self:3}});S.blank=(S.blank||0)+3;tally('inner',3);
+    addLog('何もしない季節を、自分で選んで過ごした');
+    S.acts=3;S.recent=['何もしない季節'];S.lastLine={t:'予定を全部消した。朝の光、昼の雲、夜の虫の声。何もしない三か月が、{I}の中に静かな場所をつくった。',ch:[['心の余裕',12],['自己理解',3]]};save();render();
+  },{desc:'モラトリアムの特権。焦らなくていい'}));
+  const g=el('div',{class:'acts'});
+  for(const a of ACTIONS){
+    if(!a.ok())continue;
+    const label=typeof a.l==='function'?a.l():a.l;
+    g.append(btn(label,()=>a.pick?hobbyPick():doAction(a,label),{desc:a.d}));
+  }
+  c.append(g);
+  app.append(c,statMini());
+}
+function hobbyPick(){
+  app.textContent='';app.append(header());
+  const c=el('div',{class:'card fade'},el('h2',null,'何に没頭する？'));
+  const g=el('div',{class:'acts'});
+  for(const k of INTS.slice().sort((a,b)=>S.interests[b]-S.interests[a]))g.append(btn(INT_JA[k],()=>{
+    const creative=['music','art','write','tech','cook'].includes(k);
+    doAction({id:'hobby',run:()=>({e:{create:creative?3:0,self:2,calm:1},i:[k,8],line:rnd([`時間を忘れて「${INT_JA[k]}」に没頭した。気づいたら、外が暗くなっていた。`,`「${INT_JA[k]}」のことを考えていると、自分が自分でいられる気がする。`,`「${INT_JA[k]}」について、昨日の自分より少しだけ詳しくなった。`])})},INT_JA[k]);
+  },{desc:`いま ${S.interests[k]}`}));
+  c.append(g,btn('もどる',()=>render(),{ghost:true}));
+  app.append(c);
+}
+const ACT_AXIS={study:'steady',club:'steady',job:'steady',friends:'bond',family:'bond',vol:'bond',think:'inner',rest:'inner',read:'inner',hobby:'adv',try:'adv',walk:'adv',sns:'adv'};
+function tally(ax,v=1){S.tally=S.tally||{adv:0,bond:0,inner:0,steady:0};if(ax in S.tally)S.tally[ax]+=v;}
+function axisOf(fx){
+  const e=fx.e||{};const sc={adv:(e.create||0)+((fx.i&&fx.i[1])||0)/2+((e.calm||0)<0?2:0),bond:(e.social||0)+((fx.r&&fx.r[1]>0)?3:0),inner:(e.self||0)+Math.max(0,e.calm||0)/2,steady:(e.study||0)+(e.money||0)+(e.body||0)};
+  return Object.entries(sc).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function doAction(a,label){
+  const fx=a.run();
+  tally(ACT_AXIS[a.id]||'adv');
+  if(fx.blank)S.blank=(S.blank||0)+1;
+  const ch=apply(fx);
+  S.recent.push(label);
+  if(fx.log)addLog(fx.log);
+  S.acts++;
+  S.lastLine={t:fx.line,ch};
+  save();render();
+}
+function statMini(){
+  const c=el('div',{class:'card fade'});
+  for(const k of STATS)c.append(el('div',{class:'stat'},el('b',null,STAT_JA[k]),el('div',{class:'bar'},el('i',{style:`width:${S.stats[k]}%`})),el('span',null,S.stats[k])));
+  return c;
+}
+
+/* --- 出来事 --- */
+function pickFixed(){
+  const y=year(S.ch),se=season(S.ch);
+  const ok=e=>!e.echo&&!S.seen.includes(e.id)&&(e.st.includes('any')||e.st.includes(S.path))&&(!e.y||(y>=e.y[0]&&y<=e.y[1]))&&(!e.se||e.se.includes(se))&&(!e.c0||e.c0());
+  let pool=EV.filter(ok);
+  // 立場に合ったものを優先
+  const own=pool.filter(e=>!e.st.includes('any'));
+  if(own.length&&Math.random()<.7)pool=own;
+  if(!pool.length)pool=EV.filter(e=>!e.echo&&(e.st.includes('any')||e.st.includes(S.path))&&(!e.c0||e.c0()));
+  if(!pool.length)pool=EV.filter(e=>e.id==='a_rain');
+  const e=rnd(pool);
+  return {fixed:e.id,title:e.t,text:T(e.x),choices:e.c.map(c=>T(c.l))};
+}
+async function eventView(){
+  const c=el('div',{class:'card fade'});
+  app.append(c);
+  if(!S.scene){
+    if(loadingNow){c.append(loading('物語を書いています'));return;}
+    const echo=EV.filter(e=>e.echo&&!S.seen.includes(e.id)&&(!e.y||(year(S.ch)>=e.y[0]&&year(S.ch)<=e.y[1]))&&e.c0());
+    if(echo.length&&Math.random()<.55){const e=rnd(echo);S.scene={fixed:e.id,title:e.t,text:T(e.x),choices:e.c.map(c=>T(c.l)),echo:1};save();return render();}
+    if(useAI()){
+      c.append(loading('物語を書いています'));
+      loadingNow=true;
+      try{
+        const sc=await callAI({mode:'scene',seed:rnd(SEEDS)});
+        S.scene={ai:true,title:sc.title,text:sc.text,choices:sc.choices};
+      }catch(e){aiFailed(e);S.scene=pickFixed();}
+      finally{loadingNow=false;}
+    }else S.scene=pickFixed();
+    save();
+    if(S.phase!=='event'||view!=='play')return;
+    return render();
+  }
+  const sc=S.scene;
+  c.append(el('h2',null,sc.title,sc.echo?el('span',{class:'badge'},'あの日の選択'):null),paras(sc.text));
+  sc.choices.forEach((ch,i)=>c.append(btn(ch,()=>choose(i,ch))));
+  if(sc.ai){
+    const inp=el('input',{type:'text',maxlength:60,placeholder:'自分で行動を書く（60文字まで）'});
+    c.append(el('hr'),el('p',{class:'sub small'},'選択肢にない行動もとれます'),inp,btn('この行動をとる',()=>{const v=inp.value.trim();if(!v){toast('行動を書いてください');return;}choose(-1,v);}));
+  }
+}
+function loading(t){return el('div',{class:'loading'},el('div',{class:'dots'},el('span'),el('span'),el('span')),el('p',null,t));}
+let busy=false,loadingNow=false;
+async function choose(i,label){
+  if(busy)return;busy=true;
+  const sc=S.scene;
+  try{
+    if(sc.fixed){
+      const e=EV.find(x=>x.id===sc.fixed);const c=e.c[i];
+      const fx={e:c.e,i:c.i&&c.i[0]?c.i:null,r:c.rl,f:c.f};
+      if(c.hobby){const k=topInts(1)[0];fx.i=(fx.i||[]).concat([k,c.hobby]);}
+      const changes=apply(fx);
+      if(c.nr)changes.push(...addPerson(c.nr[0],c.nr[1],c.nr[2]));
+      S.seen.push(e.id);
+      tally(axisOf(fx),2);
+      addLog(c.m,sc.title,!!c.f);
+      S.res={text:T(c.r),changes,choice:label};
+    }else{
+      app.textContent='';app.append(header());
+      const w=el('div',{class:'card fade'},el('h2',null,sc.title),el('p',{class:'sub'},'▶ '+label),loading('その先を書いています'));
+      app.append(w);
+      let r;
+      try{r=await callAI({mode:'resolve',scene:{title:sc.title,text:sc.text},choice:label});}
+      catch(e){aiFailed(e);r=fallbackResolve(label);}
+      const fx={e:r.effects};
+      if(r.interest)fx.i=[r.interest,r.interest_delta];
+      if(r.relation&&r.relation.delta>0)fx.r=['_',1];
+      tally(axisOf(fx),2);delete fx.r;
+      const changes=apply(fx);
+      if(r.relation)changes.push(...relByName(r.relation));
+      addLog(r.memory||label,sc.title);
+      S.res={text:r.text,changes,choice:label};
+    }
+    S.phase='result';save();render();
+  }finally{busy=false;}
+}
+function fallbackResolve(label){
+  return {text:`${T('{I}')}は、${label.replace(/。$/,'')}。\nそれが正しかったのかは、まだわからない。でも、自分で選んだということだけは、確かに胸に残った。`,effects:{self:3,calm:1},interest:null,interest_delta:0,relation:null,memory:label};
+}
+function addPerson(name,role,v){
+  const key='p_'+name;
+  if(S.rel[key]){S.rel[key].v=clamp(S.rel[key].v+v,0,100);return [[name,v,'rel']];}
+  if(Object.keys(S.rel).length>=18)return [];
+  const cols=['#5f8f6e','#b0705a','#6a6fb0','#a0628f','#4f9aa8','#9a8a3c'];
+  S.rel[key]={name,role,v:clamp(20+v,0,100),col:rnd(cols),met:true,since:S.ch};
+  return [[name,v,'rel']];
+}
+function relByName(r){
+  const hit=Object.entries(S.rel).find(([k,x])=>x.name===r.name||x.name.replace(/(先輩|先生|さん)$/,'')===r.name.replace(/(先輩|先生|さん|くん|ちゃん)$/,'')||(k==='family'&&/母|父|祖母|ばあ|家族|弟/.test(r.name)));
+  if(hit){const x=hit[1];x.met=true;x.v=clamp(x.v+r.delta,0,100);return [[x.name,r.delta,'rel']];}
+  return addPerson(r.name,r.role||'',r.delta);
+}
+function resultView(){
+  const r=S.res;
+  const c=el('div',{class:'card fade'},el('h2',null,S.scene.title),el('p',{class:'sub'},'▶ '+r.choice),paras(r.text),chips(r.changes));
+  c.append(btn('つづける',()=>{
+    S.scene=null;S.res=null;
+    const m=milestone();
+    if(m){S.phase='milestone';}
+    else if(goalReady()){S.phase='goal';}
+    else S.phase='summary';
+    save();render();
+  },{main:true}));
+  app.append(c);
+}
+
+/* --- 分かれ道 --- */
+function milestoneView(){
+  const m=milestone();
+  if(!m){S.phase=goalReady()?'goal':'summary';save();return render();}
+  const c=el('div',{class:'card fade'},el('h2',null,m.t,el('span',{class:'badge'},'分かれ道')),paras(T(m.x)));
+  m.opts.forEach(o=>c.append(btn(o.l,()=>{
+    const fx=o.go();
+    if(fx.hobby){const k=topInts(1)[0];fx.i=(fx.i||[]).concat([k,fx.hobby]);}
+    tally(axisOf(fx),2);
+    const changes=apply(fx);
+    S.ms[S.ch]=1;
+    addLog(fx.m,m.t,true);
+    S.res={text:'',changes,choice:o.l,ms:m.t};
+    S.phase='msdone';save();msDone();
+  },{desc:o.d})));
+  app.append(c);
+}
+function msDone(){
+  app.textContent='';app.append(header());
+  const r=S.res;
+  const c=el('div',{class:'card fade'},el('h2',null,r.ms),el('p',null,'▶ '+r.choice),el('p',{class:'sub'},'この選択は、あなたの人生の地図に刻まれた。'),chips(r.changes));
+  c.append(btn('つづける',()=>{S.res=null;S.phase=goalReady()?'goal':'summary';save();render();},{main:true}));
+  app.append(c);
+}
+
+/* --- 目標を見つける --- */
+function goalReady(){
+  const top=topInts(1)[0];
+  if(S.goal)return false;
+  return S.ch>=4&&S.stats.self>=40&&S.interests[top]>=40&&S.ch-S.lastGoalOffer>=3;
+}
+function goalView(){
+  S.lastGoalOffer=S.ch;save();
+  const top=topInts(2);
+  const c=el('div',{class:'card fade'},el('h2',null,'ふと、思ったこと',el('span',{class:'badge'},'目標')),
+    paras(T('帰り道、ふと立ち止まった。\nこれまでのことを思い返すと、ひとつの気持ちが、前よりはっきりした形をしていた。\n{I}は、もしかしたら――')));
+  top.forEach(k=>c.append(btn(`「${GOAL_TPL[k]}」`,()=>setGoal(GOAL_TPL[k],k))));
+  const inp=el('input',{type:'text',maxlength:40,placeholder:'自分の言葉で書く（40文字まで）'});
+  c.append(el('hr'),inp,btn('この言葉を目標にする',()=>{const v=inp.value.trim();if(!v){toast('言葉を書いてください');return;}setGoal(v,top[0]);}));
+  c.append(el('hr'),btn('まだ決めない',()=>{addLog('目標になりそうな気持ちに気づいたけど、まだ決めなかった');apply({e:{calm:2}});S.phase='summary';save();render();},{desc:'決めないことも、ひとつの答え'}));
+  app.append(c);
+}
+function setGoal(text,k){
+  S.goal={text,k,ch:S.ch};
+  apply({e:{self:6,calm:3}});
+  addLog(`目標を見つけた：「${text}」`,'目標',true);
+  S.phase='summary';save();
+  toast('目標を見つけた');
+  render();
+}
+
+/* --- 季節のまとめ --- */
+function summaryView(){
+  const c=el('div',{class:'card fade'},el('h2',null,`${age(S.ch)}歳の${SEASONS[season(S.ch)]}のこと`));
+  const logs=S.log.slice(S.chStart?S.chStart.log:S.log.length);
+  if(logs.length){const l=el('div',{class:'log'});logs.forEach(x=>l.append(el('div',{class:'e'},T(x.t))));c.append(l);}
+  if(S.chStart){
+    const ch=STATS.map(k=>[STAT_JA[k],S.stats[k]-S.chStart.stats[k]]).filter(x=>x[1]);
+    if(ch.length)c.append(el('p',{class:'sub',style:'margin-top:14px'},'この季節の変化'),chips(ch));
+  }
+  if(S.stats.calm<12)c.append(el('p',{class:'sub',style:'color:#a33'},'心の余裕が、かなり少なくなっている。次の季節は、休むことも考えよう。'));
+  const last=S.ch>=LAST_CH;
+  c.append(btn(last?'22歳の春へ':'次の季節へ',()=>{
+    S.ch++;S.chStart=null;S.acts=0;
+    // 季節の自然な変化
+    S.stats.calm=clamp(S.stats.calm+2,0,100);
+    if(S.path==='work'||S.path==='free')S.stats.money=clamp(S.stats.money+3,0,100);
+    S.phase=last?'ending':'intro';
+    save();render();
+  },{main:true}));
+  app.append(c);
+}
+
+/* --- エンディング --- */
+async function endingView(){
+  document.body.dataset.season=0;
+  const kind=endingKind();
+  const c=el('div',{class:'card fade'});
+  app.append(el('div',{class:'chapter fade'},el('div',{class:'big'},'春'),el('div',{class:'mid'},'22歳　旅立ちの日')),c);
+  if(!S.endText){
+    c.append(loading(useAI()?'あなたの物語を、最後まで書いています':'…'));
+    if(loadingNow)return;
+    let r;
+    if(useAI()){loadingNow=true;try{r=await callAI({mode:'ending',kind:ENDINGS[kind].t});}catch(e){aiFailed(e);}finally{loadingNow=false;}}
+    if(!r)r=fixedEnding(kind);
+    S.endText=r;S.endKind=kind;
+    const got=endsGot();got[kind]={name:S.name,date:new Date().toLocaleDateString('ja-JP')};localStorage.setItem('mada-ends',JSON.stringify(got));
+    save();
+    if(S.phase!=='ending'||view!=='play')return;
+    return render();
+  }
+  const r=S.endText;
+  c.append(el('p',{class:'sub'},`ENDING：${ENDINGS[S.endKind].t}`),el('h2',null,r.title),paras(r.text));
+  c.append(el('h3',{style:'margin-top:20px'},'16歳の自分へ'),el('div',{class:'letter'},r.letter));
+  if(r.future)c.append(el('h3',{style:'margin-top:20px'},'エピローグ　5年後の自分から'),el('div',{class:'letter'},r.future));
+  if(S.goal)c.append(el('div',{class:'goal'},'見つけた目標：'+S.goal.text));
+  const tn=tendency();
+  c.append(tendCard(tn));
+  const url=location.origin+location.pathname;
+  const shareText=`『まだ、なにものでもない』\n${S.name}の22歳の春は「${ENDINGS[S.endKind].t}」\n選択の傾向：${tn.type}\n${S.goal?'目標：'+S.goal.text:'目標：まだ探している'}\n#まだなにものでもない`;
+  c.append(el('h3',{style:'margin-top:18px'},'シェアする'));
+  const row=el('div',{class:'row'});
+  if(navigator.share)row.append(btn('シェア',()=>navigator.share({text:shareText,url}).catch(()=>{})));
+  row.append(btn('X',()=>open('https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText)+'&url='+encodeURIComponent(url),'_blank','noopener')),
+    btn('LINE',()=>open('https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(shareText),'_blank','noopener')),
+    btn('コピー',()=>{(navigator.clipboard?navigator.clipboard.writeText(shareText+'\n'+url):Promise.reject()).then(()=>toast('コピーしました')).catch(()=>toast('コピーできませんでした'));}));
+  c.append(row);
+  c.append(el('h3',{style:'margin-top:18px'},'みんなの人生'));
+  if(S.published)c.append(el('p',{class:'sub'},'この人生は「みんなの人生」に公開されています。'));
+  else c.append(el('p',{class:'sub small'},'名前・目標・分かれ道での選択・いくつかの出来事が、ほかのプレイヤーに見えるようになります。'),btn('この人生を公開する',publishLife));
+  c.append(el('hr'),btn('人生の年表を見る',()=>{view='log';render();}),btn('みんなの人生を見る',livesScreen),
+    btn('タイトルへ',()=>{S=null;render();},{ghost:true}));
+}
+
+/* --- 自分 --- */
+function statusView(){
+  const c=el('div',{class:'card fade'},el('h2',null,S.name),el('p',{class:'sub'},`${S.trait}・${FAMILIES[S.family].role}`));
+  c.append(S.goal?el('div',{class:'goal'},'目標：'+S.goal.text):el('div',{class:'goal',style:'border-color:#bbb;color:#888'},'目標：まだ、ない'));
+  if(S.goal&&S.ch-S.goal.ch>=4&&S.ch<=LAST_CH)c.append(btn('目標を書きかえる',()=>{const t=prompt('新しい目標（40文字まで）',S.goal.text);if(t&&t.trim()){const old=S.goal.text;S.goal={text:t.trim().slice(0,40),k:S.goal.k,ch:S.ch};addLog(`目標を書きかえた：「${old}」→「${S.goal.text}」`,'目標');save();render();}},{desc:'人は変わっていい'}));
+  c.append(el('h3',{style:'margin-top:14px'},'ステータス'));
+  for(const k of STATS)c.append(el('div',{class:'stat'},el('b',null,STAT_JA[k]),el('div',{class:'bar'},el('i',{style:`width:${S.stats[k]}%`})),el('span',null,S.stats[k])));
+  c.append(el('h3',{style:'margin-top:14px'},'気になっていること'));
+  for(const k of INTS.slice().sort((a,b)=>S.interests[b]-S.interests[a]))c.append(el('div',{class:'stat'},el('b',{class:'small'},INT_JA[k]),el('div',{class:'bar'},el('i',{style:`width:${S.interests[k]}%;opacity:.7`})),el('span',null,S.interests[k])));
+  app.append(c);
+}
+function peopleView(){
+  const c=el('div',{class:'card fade'},el('h2',null,'人'));
+  for(const [k,r] of relList().sort((a,b)=>b[1].v-a[1].v)){
+    c.append(el('div',{class:'person'},el('div',{class:'av',style:`background:${r.col}`},r.name[0]),
+      el('div',{class:'info'},el('div',{class:'nm'},r.name),el('div',{class:'rl'},k==='family'?FAMILIES[S.family].role:r.role),el('div',{class:'bar',style:'margin-top:4px'},el('i',{style:`width:${r.v}%`})))));
+  }
+  app.append(c);
+}
+function logView(){
+  const c=el('div',{class:'card fade'},el('h2',null,'人生の年表'));
+  if(!S.log.length)c.append(el('p',{class:'sub'},'まだ何も書かれていない。'));
+  const l=el('div',{class:'log'});let last=-1;
+  for(const x of S.log){const y=year(x.ch);if(y!==last){l.append(el('div',{class:'y'},`${16+y}歳`));last=y;}l.append(el('div',{class:'e'},el('span',{class:'s'},SEASONS[season(x.ch)]),T(x.t)));}
+  c.append(l);
+  app.append(c);
+}
+
+/* ========= 季節の空 ========= */
+(function sky(){
+  const cv=$('#sky'),cx=cv.getContext('2d');let W,H;const P=[];
+  const rs=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;};rs();addEventListener('resize',rs);
+  for(let i=0;i<34;i++)P.push({x:Math.random(),y:Math.random(),s:.5+Math.random(),v:.3+Math.random()*.7,p:Math.random()*6});
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function f(t){
+    cx.clearRect(0,0,W,H);
+    const se=+document.body.dataset.season;
+    for(const q of P){
+      if(!reduce){q.y+=q.v*.0006*(se===1?-.6:1);q.x+=Math.sin(t/1500+q.p)*.0003;if(q.y>1.05)q.y=-.05;if(q.y<-.05)q.y=1.05;}
+      const x=q.x*W,y=q.y*H,r=q.s*4*devicePixelRatio;
+      cx.globalAlpha=.55;
+      if(se===0){cx.fillStyle='#ffe3ea';cx.beginPath();cx.ellipse(x,y,r,r*.6,t/900+q.p,0,7);cx.fill();}
+      else if(se===1){cx.fillStyle='#fffbd0';cx.globalAlpha=.35+.35*Math.sin(t/400+q.p*3);cx.beginPath();cx.arc(x,y,r*.5,0,7);cx.fill();}
+      else if(se===2){cx.fillStyle=q.p>3?'#e7a04f':'#c8622f';cx.beginPath();cx.ellipse(x,y,r*1.1,r*.5,t/700+q.p,0,7);cx.fill();}
+      else{cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,r*.55,0,7);cx.fill();}
+    }
+    requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
 })();
-refresh().then(()=>{const m=load('kiri-mine');if(net&&m&&!m.up&&clean(m))upload(clean(m))});
-setInterval(refresh,60000);
 
-function start(d){
- const s=d&&d.S;
- if(s&&d.scene==='field'){S=s;toField()}else toTitle();
- requestAnimationFrame(frame);
-}
-window.claude?.hot?.snapshot?.(()=>({S,scene}));
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
+/* ========= 起動 ========= */
+render();
+fetch('/api/story').then(r=>r.ok?r.json():{ai:false}).then(j=>{aiReady=!!j.ai;if(!S)render();}).catch(()=>{});
 </script>
 </body>
 </html>
