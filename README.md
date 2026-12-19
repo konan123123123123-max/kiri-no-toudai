@@ -16,6 +16,7 @@ URLを開くだけで遊べて、アカウントは不要です（セーブは�
 - `index.html` … ゲーム本体
 - `api/story.js` … AIで出来事・結果・エンディングを書くAPI（Claude）。回数制限つき
 - `api/lives.js` … 「みんなの人生」を保存・配信するAPI（Upstash Redis）
+- `api/town.js` … オンラインの一期一会（ほかのプレイヤーの主人公とすれ違う・言葉を残す）と、プレイヤーが作った住人を保存・配信するAPI（Upstash Redis）
 
 ## AIを使うための設定（Vercel → Settings → Environment Variables）
 | 変数 | 必須 | 内容 |
