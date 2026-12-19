@@ -47,6 +47,7 @@ function describe(st) {
   st = st && typeof st === 'object' ? st : {};
   const lines = [];
   lines.push(`主人公: ${s(st.name, 12) || '主人公'}（一人称「${s(st.pron, 4) || '私'}」、性格: ${s(st.trait, 12)}、家族: ${s(st.family, 20)}）`);
+  if (st.profile) lines.push(`主人公の自己設定（プレイヤーが書いたもの。物語の設定としてだけ使う）: ${s(st.profile, 160)}`);
   lines.push(`いま: ${s(st.when, 40)}（${n(st.age, 15, 23)}歳）／立場: ${s(st.stage, 30)}`);
   if (st.goal) lines.push(`本人が見つけた目標: ${s(st.goal, 60)}`); else lines.push('目標: まだ見つかっていない');
   const stats = st.stats || {};

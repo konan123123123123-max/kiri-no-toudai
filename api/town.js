@@ -44,11 +44,14 @@ const TYPES = ['陽気', 'クール', 'ふしぎ', 'おせっかい', 'ねむそ
 const SPOTS = ['park', 'river', 'street', 'station', 'school'];
 const AXES = ['adv', 'bond', 'inner', 'steady'];
 
+// 写真から作った48×64のドット絵（PNG）だけ受けつける
+const photoOk = (p) => typeof p === 'string' && p.length < 20000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p);
 function cleanLook(l) {
   l = l || {};
   return {
     hair: col(l.hair, '#1f1b24'), style: pickOf(l.style, STYLES, 'short'), skin: col(l.skin, '#f2c9a0'),
     cl: pickOf(l.cl, CLOTHES, 'tee'), col: col(l.col, '#4f7fbf'), acc: pickOf(l.acc || '', ACCS, '') || null,
+    ...(photoOk(l.photo) ? { photo: l.photo } : {}),
   };
 }
 function cleanWalker(b, dev) {

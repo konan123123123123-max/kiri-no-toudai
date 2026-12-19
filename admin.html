@@ -44,7 +44,7 @@ async function load(){
   $('#info').textContent=`住人${d.chars.length}・すれ違い${d.walkers.length}・言葉${d.msgs.length}・人生${d.lives.length}`;
   const put=(sel,list)=>{const w=$(sel);w.textContent='';if(!list.length)w.append(el('p',{class:'s'},'なし'));list.forEach(x=>w.append(x));};
   put('#chars',d.chars.map(c=>item(`${c.name}（${c.role||''}・${c.type}）\n${(c.lines||[]).join('\n')}`,`端末 ${c.id}・${when(c.t)}`,[delBtn({kind:'char',id:c.id}),banBtn(c.id)])));
-  put('#walkers',d.walkers.map(w=>item(`${w.name}（${w.stage||''}）\n目標：${w.goal||'なし'}\nひとこと：${w.word||'なし'}`,`端末 ${w.id}・${when(w.t)}`,[delBtn({kind:'walker',id:w.id}),banBtn(w.id)])));
+  put('#walkers',d.walkers.map(w=>item(el('span',null,w.look&&w.look.photo?el('img',{src:w.look.photo,width:48,height:64,style:'image-rendering:pixelated;float:left;margin-right:8px'}):null,`${w.name}（${w.stage||''}）\n目標：${w.goal||'なし'}\nひとこと：${w.word||'なし'}`),`端末 ${w.id}・${when(w.t)}`,[delBtn({kind:'walker',id:w.id}),banBtn(w.id)])));
   put('#msgs',d.msgs.map(m=>item(`${m.from} → ${m.to}\n「${m.text}」`,`端末 ${m.fromId}・${when(m.t)}`,[delBtn({kind:'msg',line:m.line}),banBtn(m.fromId)])));
   put('#lives',d.lives.map(l=>item(`${l.name}（${l.kind}）\n目標：${l.goal||'なし'}\n${(l.memories||[]).join('／')}`,`端末 ${l.id||'不明'}・${when(l.t)}`,[delBtn({kind:'life',raw:l.raw}),banBtn(l.id)])));
   put('#bans',(d.bans||[]).map(id=>item(id,'',[el('button',{on:{click:async()=>{try{await api({op:'unban',id});load();}catch(e){alert(e.message);}}}},'解除')])));
