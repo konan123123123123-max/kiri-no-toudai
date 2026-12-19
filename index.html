@@ -1259,13 +1259,14 @@ function frame(now){
   for(let y=y0;y<Math.min(M.h,y0+VH+1);y++)for(let x=x0;x<Math.min(M.w,x0+VW+1);x++)drawTile(m,M.rows[y][x],x,y,x*TS-camX,y*TS-camY);
   if(S){
     const list=npcs(m).map(n=>({...n,py:n.y}));
-    if(playing)list.push({me:1,x:px,y:py,py,look:meLook(),dir:S.dir});
+    if(playing){list.push({me:1,x:px,y:py,py,look:meLook(),dir:S.dir});list.push(...livePeers(m,now));}
     list.sort((a,b)=>a.py-b.py);
     for(const n of list){
-      const step=n.me&&mv?Math.floor(now/120)%2:0;
+      const step=n.peer?n.step:n.me&&mv?Math.floor(now/120)%2:0;
       let d=n.dir;
-      if(!n.me&&playing){const ddx=S.x-n.x,ddy=S.y-n.y;if(Math.abs(ddx)+Math.abs(ddy)<=2)d=Math.abs(ddx)>Math.abs(ddy)?(ddx>0?1:3):(ddy>0?2:0);}
+      if(!n.me&&!n.peer&&playing){const ddx=S.x-n.x,ddy=S.y-n.y;if(Math.abs(ddx)+Math.abs(ddy)<=2)d=Math.abs(ddx)>Math.abs(ddy)?(ddx>0?1:3):(ddy>0?2:0);}
       drawChar(n.x*TS-camX,n.y*TS-camY-(n.me?0:0),n.look,d,step);
+      if(n.peer){const X=Math.round(n.x*TS-camX)+6,Y=Math.round(n.y*TS-camY)-5;g.fillStyle='#3fd07a';g.fillRect(X+1,Y,2,1);g.fillRect(X,Y+1,4,1);g.fillRect(X+1,Y+2,2,1);if(n.talk){g.fillStyle='#fff';g.fillRect(X-3,Y-9,10,7);g.fillRect(X,Y-2,2,1);g.fillStyle='#555';g.fillRect(X-1,Y-6,1,1);g.fillRect(X+2,Y-6,1,1);g.fillRect(X+5,Y-6,1,1);}}
     }
     if(playing){
       const mk=markerPos(m);
@@ -1309,6 +1310,7 @@ function stepTo([x,y]){const d=x>S.x?1:x<S.x?3:y>S.y?2:0;if(blocked(S.map,x,y)){
 function onStep(){
   const ex=EXITS[`${S.map}:${S.x},${S.y}`];
   if(ex){go(ex.to,ex.x,ex.y,ex.d);return;}
+  liveMove();
   maybeHap();
 }
 function go(m,x,y,d){S.map=m;S.x=x;S.y=y;S.dir=d;mv=null;path=null;held=null;fadeT=performance.now();save();showPlace();hud();}
@@ -1320,6 +1322,8 @@ function action(){
 }
 function interactAt(x,y){
   if(Math.abs(x-S.x)+Math.abs(y-S.y)===1)S.dir=x>S.x?1:x<S.x?3:y>S.y?2:0;
+  const lp=livePeerAt(S.map,x,y);
+  if(lp){run(()=>talkLive(lp));return;}
   const n=npcAt(S.map,x,y);
   if(n){run(()=>talk(n));return;}
   const dk=DOORS[`${S.map}:${x},${y}`];
@@ -1663,6 +1667,7 @@ function hud(){
   h.append(el('span',{class:'when'},`${age(S.ch)}歳の${SEASONS[season(S.ch)]}`),el('span',{class:'st'},stage()),
     el('span',{class:'acts',title:'この季節に残っている行動'},'行動 '+'●'.repeat(actLeft())+'○'.repeat(S.acts)),
     el('button',{class:'menu',on:{click:openMenu}},'メニュー'),
+    liveCount()?el('span',{class:'st',style:'color:#3fd07a'},`● ${liveCount()}人`):null,
     el('span',{class:'goal'},(S.goal?'目標：'+S.goal.text:'目標：まだ、ない')+(arcHint()?'　／　'+arcHint():'')+(S.evDone?'':`　／　！：${hostWhere(S.pend&&S.pend.host)}`)));
 }
 
@@ -2168,6 +2173,95 @@ async function prologue(){
   await say('',T('湊の「夏休みが終わったら」までの、カウントダウンが始まった。\n――ところで、{I}は、何がしたいんだろう。'),{por:'me'});
   await say('','【あそびかた】\n町を歩いて、人やものに話しかけよう。季節ごとに「行動」が3回できる。\n！マークの人・場所で、物語が進む（いまは湊）。\n町を歩いていると、ときどきハプニングが起きる。\n🔒の選択肢は、ステータスが足りないと選べない。\n自分の部屋のベッドで眠ると、次の季節へ。',{});
 }
+
+
+/* ---------- リアルタイム：同じマップにいるプレイヤーが見える（Ably） ---------- */
+let rtReady=false,rt=null,rtCh=null,liveMap=null,lastMv=0;
+const PEERS={};// clientId -> {name,look,stage,goal,word,ch,map,x,y,fx,fy,t0,dir,talkT,talk}
+const LIVE_MAPS=['town','school','roof','cafe','city'];
+const NGW=/(死ね|しね|殺す|ころす|消えろ|きえろ|ブス|デブ|ガイジ|ちんこ|まんこ|セックス|レイプ|fuck|shit|bitch)/gi;
+const cleanT=(t,max)=>String(t||'').replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|\d{2,4}-?\d{2,4}-?\d{3,4}/gi,'').replace(NGW,'〇〇').replace(/[<>]/g,'').trim().slice(0,max);
+function rtInit(){
+  if(rt||!rtReady||cfg.online===false||!window.Ably)return;
+  try{
+    rt=new Ably.Realtime({authUrl:'/api/rt',authParams:{dev:DEV},clientId:DEV.slice(0,12),echoMessages:false});
+    rt.connection.on('failed',()=>{rt=null;});
+  }catch(e){rt=null;}
+}
+function loadAbly(){
+  if(window.Ably){rtInit();return;}
+  const s=document.createElement('script');s.src='https://cdn.ably.com/lib/ably.min-2.js';s.onload=rtInit;document.head.append(s);
+}
+function myLive(){return {name:S.name,look:meLook(),stage:stage(),goal:S.goal?S.goal.text:'',word:S.word||'',ch:S.ch,x:S.x,y:S.y,d:S.dir};}
+function peerFrom(id,data){
+  const p=PEERS[id]||(PEERS[id]={fx:data.x,fy:data.y,t0:0});
+  if(p.x!=null&&(p.x!==data.x||p.y!==data.y)){p.fx=p.x;p.fy=p.y;p.t0=performance.now();}
+  Object.assign(p,{name:cleanT(data.name,8)||'だれか',look:data.look||p.look,stage:cleanT(data.stage,16),goal:cleanT(data.goal,40),word:cleanT(data.word,40),ch:data.ch|0,x:data.x|0,y:data.y|0,dir:data.d|0,seen:performance.now()});
+  return p;
+}
+async function liveJoin(m){
+  liveMap=m;
+  if(rtCh){const c=rtCh;rtCh=null;try{c.presence.leave();c.unsubscribe();c.presence.unsubscribe();c.detach();}catch(e){}}
+  for(const k in PEERS)delete PEERS[k];
+  if(!rt||!S||cfg.online===false||!LIVE_MAPS.includes(m))return;
+  const ch=rt.channels.get('mada:map:'+m);rtCh=ch;
+  try{
+    ch.subscribe('mv',msg=>{if(rtCh!==ch)return;const p=PEERS[msg.clientId];if(p)peerFrom(msg.clientId,{...p,name:p.name,x:msg.data.x,y:msg.data.y,d:msg.data.d,ch:p.ch});});
+    ch.subscribe('say',msg=>{if(rtCh!==ch)return;const p=PEERS[msg.clientId];if(!p)return;const t=cleanT(msg.data.text,40);if(!t)return;p.talk=t;p.talkT=performance.now();toast(`💬 ${p.name}「${t}」`,4500);});
+    ch.subscribe('to',msg=>{if(rtCh!==ch||!msg.data||msg.data.to!==DEV.slice(0,12))return;const p=PEERS[msg.clientId];const nm=p?p.name:'だれか';
+      if(msg.data.k==='wave')toast(`👋 ${nm}が、こっちに手をふっている`,4000);
+      if(msg.data.k==='with'){toast(`🤝 ${nm}が、あなたと一緒に過ごした`,4500);if(p)metAdd(msg.clientId,p,true);}});
+    ch.presence.subscribe(pm=>{if(rtCh!==ch||pm.clientId===DEV.slice(0,12))return;if(pm.action==='leave'||pm.action==='absent'){delete PEERS[pm.clientId];hud();return;}if(pm.data)peerFrom(pm.clientId,pm.data);if(pm.action==='enter')toast(`🟢 ${PEERS[pm.clientId].name}が、${mapName(m)}に来た`,3000);hud();});
+    await ch.presence.enter(myLive());
+    const mem=await ch.presence.get();
+    for(const pm of mem)if(pm.clientId!==DEV.slice(0,12)&&pm.data)peerFrom(pm.clientId,pm.data);
+    hud();
+  }catch(e){}
+}
+function liveTick(){
+  if(!S||S.phase!=='field'){if(liveMap&&rtCh)liveJoin(null);return;}
+  if(liveMap!==S.map&&rt)liveJoin(S.map);
+}
+function liveMove(){
+  if(!rtCh||!S)return;const t=performance.now();if(t-lastMv<150)return;lastMv=t;
+  try{rtCh.publish('mv',{x:S.x,y:S.y,d:S.dir});}catch(e){}
+  if(t-(liveMove.full||0)>20000){liveMove.full=t;try{rtCh.presence.update(myLive());}catch(e){}}
+}
+function livePeers(m,now){
+  if(liveMap!==m)return [];
+  const L=[];
+  for(const id in PEERS){const p=PEERS[id];const k=p.t0?Math.min(1,(now-p.t0)/220):1;const x=p.fx+(p.x-p.fx)*k,y=p.fy+(p.y-p.fy)*k;
+    L.push({peer:id,x,y,py:y,look:p.look||{hair:'#333',style:'short',skin:'#f2c9a0',cl:'tee',col:'#4f9aa8'},dir:p.dir,step:k<1?Math.floor(now/120)%2:0,talk:p.talk&&now-p.talkT<5000});}
+  return L;
+}
+function livePeerAt(m,x,y){if(liveMap!==m)return null;for(const id in PEERS){const p=PEERS[id];if(p.x===x&&p.y===y)return {id,p};}return null;}
+function liveCount(){return Object.keys(PEERS).length;}
+function metAdd(id,p,quiet){
+  S.met=S.met||[];
+  if(S.met.find(x=>x.id===id))return;
+  S.met.push({id,name:p.name,goal:p.goal||'',stage:p.stage||'',ch:S.ch,look:p.look,live:1});S.met=S.met.slice(-12);
+  addLog(`${p.name}と、同じ時間に同じ町で出会った${p.goal?`（目標：${p.goal}）`:''}`);save();
+}
+async function talkLive({id,p}){
+  const first=!(S.met||[]).find(x=>x.id===id);
+  if(first)await say('一期一会',`${p.name}――いま、同じ時間にこの町を歩いている人だ。`,{por:p.look});
+  metAdd(id,p);
+  await say(p.name,`${p.stage?`${p.stage}の${SEASONS[(p.ch||0)%4]}を生きている。`:''}${p.word?`\n「${p.word}」`:''}${p.goal?`\n目標は「${p.goal}」らしい。`:''}`,{por:p.look});
+  const c=await ask(p.name,'',['手をふる','ひとこと話しかける（この町にいる人に見える）',`${p.name}と一緒に過ごす（行動を使う）`,'さよなら'],{por:p.look});
+  if(c===0){try{rtCh.publish('to',{to:id,k:'wave'});}catch(e){}await say('',`${p.name}に、手をふった。`,{por:'me'});}
+  else if(c===1){
+    const r=await ask('','なんて話しかける？（40文字まで）',['やっぱりやめる'],{free:true,por:'me'});
+    if(typeof r==='object'){const t=cleanT(r.free,40);if(t){try{rtCh.publish('say',{text:t});}catch(e){}toast(`💬 ${S.name}「${t}」`,3000);}}
+  }else if(c===2){
+    const key='p_'+p.name;
+    if(!S.rel[key])addPerson(p.name,`同じ時間に出会った人（${p.stage||'？'}）`,6);
+    if(S.rel[key])S.rel[key].look=p.look;
+    try{rtCh.publish('to',{to:id,k:'with'});}catch(e){}
+    await doAct('friends',`${p.name}と過ごす`,{key:S.rel[key]?key:null,line:`${p.name}と、${mapName(S.map)}で一緒に過ごした。\n画面の向こうにも、たしかに誰かの人生があった。\n同じ時間に、同じ町にいた。それだけのことが、なぜか少しうれしかった。`});
+  }
+}
+fetch('/api/rt').then(r=>r.ok?r.json():{rt:false}).then(j=>{rtReady=!!j.rt;if(rtReady&&cfg.online!==false)loadAbly();}).catch(()=>{});
+setInterval(liveTick,500);
 
 /* ---------- 起動 ---------- */
 loadGuests();

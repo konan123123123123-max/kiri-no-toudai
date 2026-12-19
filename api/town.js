@@ -133,6 +133,7 @@ module.exports = async (req, res) => {
       const dev = String(body.dev || '');
       if (!okDev(dev)) return res.status(400).json({ error: 'bad id' });
       const id = dev.slice(0, 12);
+      if (await redis('SISMEMBER', 'mada:ban', id)) return res.status(403).json({ error: 'banned' });
       if (t === 'walkers') {
         if (await limited(`mada:lim:w:${id}`, 300)) return res.status(429).json({ error: 'too many' });
         const w = cleanWalker(body.me, dev);
@@ -155,7 +156,9 @@ module.exports = async (req, res) => {
         const text = s(body.text, 60), from = s(body.from, 8);
         if (!text || !from) return res.status(400).json({ error: 'empty' });
         const key = 'mada:msg:' + to;
-        await pipeline([['LPUSH', key, JSON.stringify({ from, text, ch: n(body.ch, 0, 24), t: Date.now() })], ['LTRIM', key, 0, 19], ['EXPIRE', key, 60 * DAY]]);
+        const raw = JSON.stringify({ from, text, ch: n(body.ch, 0, 24), t: Date.now() });
+        await pipeline([['LPUSH', key, raw], ['LTRIM', key, 0, 19], ['EXPIRE', key, 60 * DAY],
+          ['LPUSH', 'mada:msglog', JSON.stringify({ to, fromId: id, raw })], ['LTRIM', 'mada:msglog', 0, 299]]);
         return res.status(200).json({ ok: true });
       }
       return res.status(400).json({ error: 'bad type' });
