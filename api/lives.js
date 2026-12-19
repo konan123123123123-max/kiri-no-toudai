@@ -58,6 +58,7 @@ module.exports = async (req, res) => {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
       const dev = String(body.dev || '');
       if (!/^[A-Za-z0-9-]{8,64}$/.test(dev)) return res.status(400).json({ error: 'bad id' });
+      if (await redis('SISMEMBER', 'mada:ban', dev.slice(0, 12))) return res.status(403).json({ error: 'banned' });
       const e = clean(body);
       if (!e) return res.status(400).json({ error: 'bad life' });
       const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -65,7 +66,7 @@ module.exports = async (req, res) => {
       const c = await redis('INCR', k);
       if (c === 1) await redis('EXPIRE', k, 60 * 60 * 48);
       if (c > 5) return res.status(429).json({ error: 'too many' });
-      await redis('LPUSH', KEY, JSON.stringify({ ...e, t: Date.now() }));
+      await redis('LPUSH', KEY, JSON.stringify({ ...e, id: dev.slice(0, 12), t: Date.now() }));
       await redis('LTRIM', KEY, 0, KEEP - 1);
       return res.status(200).json({ ok: true });
     }

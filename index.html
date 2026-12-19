@@ -215,7 +215,7 @@ function endsGot(){try{return JSON.parse(localStorage.getItem('mada-ends')||'{}'
 const year=ch=>Math.floor(ch/4);
 const season=ch=>ch%4;
 const age=ch=>16+year(ch);
-function T(s){return String(s).replace(/\{I\}/g,S.pron).replace(/\{N\}/g,S.name).replace(/\{P\}/g,FAMILIES[S.family].p);}
+function T(s){return String(s).replace(/\{I\}/g,S.pron).replace(/\{N\}/g,S.name).replace(/\{P\}/g,S.famCall||FAMILIES[S.family].p);}
 function pathYear(){return Math.floor((S.ch-S.pathStart)/4)+1;}
 function stage(){
   const y=year(S.ch);
@@ -664,7 +664,7 @@ function tendCard(tn){
 /* ========= AI ========= */
 function aiState(){
   return {
-    name:S.name,pron:S.pron,trait:S.trait,family:FAMILIES[S.family].role,
+    name:S.name,pron:S.pron,trait:S.trait,family:FAMILIES[S.family].role,profile:profileText(),
     when:when(),age:age(S.ch),stage:stage()+(S.faculty&&['uni','senmon'].includes(S.path)?`（${S.faculty}）`:''),
     goal:S.goal?S.goal.text:'',stats:S.stats,interests:S.interests,
     rel:relList().map(([k,r])=>({name:r.name,role:k==='family'?FAMILIES[S.family].role:r.role,v:r.v})),
@@ -793,6 +793,9 @@ function statusView(){
   if(S.goal&&S.ch-S.goal.ch>=4&&S.ch<=LAST_CH)c.append(btn('目標を書きかえる',()=>{const t=prompt('新しい目標（40文字まで）',S.goal.text);if(t&&t.trim()){const old=S.goal.text;S.goal={text:t.trim().slice(0,40),k:S.goal.k,ch:S.ch};addLog(`目標を書きかえた：「${old}」→「${S.goal.text}」`,'目標');save();render();}},{desc:'人は変わっていい'}));
   c.append(el('h3',{style:'margin-top:14px'},'ステータス'));
   for(const k of STATS)c.append(el('div',{class:'stat'},el('b',null,STAT_JA[k]),el('div',{class:'bar'},el('i',{style:`width:${S.stats[k]}%`})),el('span',null,S.stats[k])),el('div',{class:'sub small',style:'margin:-2px 0 6px 6px'},STAT_USE[k]));
+  if(profileText())c.append(el('p',{class:'sub small'},profileText()));
+  c.append(el('h3',{style:'margin-top:14px'},'写真のドット絵'),photoPicker(d=>{S.photo=d;if(!d)S.photoPublic=false;save();syncOnline();render();}));
+  if(S.photo)c.append(btn(S.photoPublic?'写真：ほかの人にも見せている':'写真：自分の画面だけ',()=>{S.photoPublic=!S.photoPublic;save();syncOnline();if(rtCh)try{rtCh.presence.update(myLive());}catch(e){}render();},{ghost:true}));
   c.append(el('h3',{style:'margin-top:14px'},'すれ違う人へのひとこと'),el('p',{class:'sub small'},'ほかのプレイヤーの町にあなたが現れたとき、この言葉を話します（40文字まで）。'));
   const wd=el('input',{type:'text',maxlength:40,placeholder:'例：とりあえず、今日もがんばってる',value:S.word||''});
   wd.addEventListener('change',()=>{S.word=wd.value.trim().slice(0,40);save();syncOnline();toast('ひとことを変えた');});
@@ -859,7 +862,9 @@ function lookOf(key){
   return {hair:hashCol(nm,['#1f1b24','#4a3022','#7a4a2a','#9a6236','#2a3a5a']),style:hashCol(nm+'s',['short','long','bob','tied','spiky']),skin:hashCol(nm+'k',['#f2c9a0','#f6d6bb','#e3b893']),cl:hashCol(nm+'c',['tee','hoodie','shirt','cardigan','jersey']),col:hashCol(nm+'o',['#c25b5b','#4f7fbf','#5f8f6e','#a0628f','#c9a14a','#4f9aa8'])};
 }
 function meLook(){
-  const L={hair:HAIRS[S.look&&S.look.hair]||'#1f1b24',style:STYLES[S.look&&S.look.style]||'short',skin:'#f2c9a0'};
+  const L={hair:HAIRS[S.look&&S.look.hair]||(typeof HAIR2!=='undefined'&&HAIR2[S.look&&S.look.hair])||'#1f1b24',style:STYLES[S.look&&S.look.style]||'short',skin:(S.look&&S.look.skin)||'#f2c9a0'};
+  if(S.look&&S.look.acc)L.acc=S.look.acc;
+  if(S.photo)L.photo=S.photo;
   const y=year(S.ch);
   if(y<2)Object.assign(L,{cl:'uniform',col:'#2b3352'});
   else Object.assign(L,{work:{cl:'suit',col:'#2e3142'},senmon:{cl:'jersey',col:'#7a5aa0'},uni:{cl:'hoodie',col:'#b86a4a'},ronin:{cl:'hoodie',col:'#5a6a7a'},gap:{cl:'tee',col:'#c4884a'},free:{cl:'shirt',col:'#4a7a6a'},abroad:{cl:'coat',col:'#c9b48a'}}[S.path]||{cl:'tee',col:'#c4884a'});
@@ -870,6 +875,7 @@ const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,
 
 /* ---------- 立ち絵（48×64のドット絵） ---------- */
 function drawPortrait(c,L,mood='normal'){
+  if(L&&L.photo&&/^data:image\/png;base64,/.test(L.photo)){drawPhoto(c,L.photo);return;}
   const x=c.getContext('2d');x.clearRect(0,0,48,64);
   const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
   const hair=L.hair,hd=shade(hair,.7),hl=shade(hair,1.35),sk=L.skin,sd=shade(sk,.86),cl=L.col,cd=shade(cl,.75),cll=shade(cl,1.2);
@@ -1259,13 +1265,14 @@ function frame(now){
   for(let y=y0;y<Math.min(M.h,y0+VH+1);y++)for(let x=x0;x<Math.min(M.w,x0+VW+1);x++)drawTile(m,M.rows[y][x],x,y,x*TS-camX,y*TS-camY);
   if(S){
     const list=npcs(m).map(n=>({...n,py:n.y}));
-    if(playing)list.push({me:1,x:px,y:py,py,look:meLook(),dir:S.dir});
+    if(playing){list.push({me:1,x:px,y:py,py,look:meLook(),dir:S.dir});list.push(...livePeers(m,now));}
     list.sort((a,b)=>a.py-b.py);
     for(const n of list){
-      const step=n.me&&mv?Math.floor(now/120)%2:0;
+      const step=n.peer?n.step:n.me&&mv?Math.floor(now/120)%2:0;
       let d=n.dir;
-      if(!n.me&&playing){const ddx=S.x-n.x,ddy=S.y-n.y;if(Math.abs(ddx)+Math.abs(ddy)<=2)d=Math.abs(ddx)>Math.abs(ddy)?(ddx>0?1:3):(ddy>0?2:0);}
+      if(!n.me&&!n.peer&&playing){const ddx=S.x-n.x,ddy=S.y-n.y;if(Math.abs(ddx)+Math.abs(ddy)<=2)d=Math.abs(ddx)>Math.abs(ddy)?(ddx>0?1:3):(ddy>0?2:0);}
       drawChar(n.x*TS-camX,n.y*TS-camY-(n.me?0:0),n.look,d,step);
+      if(n.peer){const X=Math.round(n.x*TS-camX)+6,Y=Math.round(n.y*TS-camY)-5;g.fillStyle='#3fd07a';g.fillRect(X+1,Y,2,1);g.fillRect(X,Y+1,4,1);g.fillRect(X+1,Y+2,2,1);if(n.talk){g.fillStyle='#fff';g.fillRect(X-3,Y-9,10,7);g.fillRect(X,Y-2,2,1);g.fillStyle='#555';g.fillRect(X-1,Y-6,1,1);g.fillRect(X+2,Y-6,1,1);g.fillRect(X+5,Y-6,1,1);}}
     }
     if(playing){
       const mk=markerPos(m);
@@ -1309,6 +1316,7 @@ function stepTo([x,y]){const d=x>S.x?1:x<S.x?3:y>S.y?2:0;if(blocked(S.map,x,y)){
 function onStep(){
   const ex=EXITS[`${S.map}:${S.x},${S.y}`];
   if(ex){go(ex.to,ex.x,ex.y,ex.d);return;}
+  liveMove();
   maybeHap();
 }
 function go(m,x,y,d){S.map=m;S.x=x;S.y=y;S.dir=d;mv=null;path=null;held=null;fadeT=performance.now();save();showPlace();hud();}
@@ -1320,6 +1328,8 @@ function action(){
 }
 function interactAt(x,y){
   if(Math.abs(x-S.x)+Math.abs(y-S.y)===1)S.dir=x>S.x?1:x<S.x?3:y>S.y?2:0;
+  const lp=livePeerAt(S.map,x,y);
+  if(lp){run(()=>talkLive(lp));return;}
   const n=npcAt(S.map,x,y);
   if(n){run(()=>talk(n));return;}
   const dk=DOORS[`${S.map}:${x},${y}`];
@@ -1663,6 +1673,7 @@ function hud(){
   h.append(el('span',{class:'when'},`${age(S.ch)}歳の${SEASONS[season(S.ch)]}`),el('span',{class:'st'},stage()),
     el('span',{class:'acts',title:'この季節に残っている行動'},'行動 '+'●'.repeat(actLeft())+'○'.repeat(S.acts)),
     el('button',{class:'menu',on:{click:openMenu}},'メニュー'),
+    liveCount()?el('span',{class:'st',style:'color:#3fd07a'},`● ${liveCount()}人`):'',
     el('span',{class:'goal'},(S.goal?'目標：'+S.goal.text:'目標：まだ、ない')+(arcHint()?'　／　'+arcHint():'')+(S.evDone?'':`　／　！：${hostWhere(S.pend&&S.pend.host)}`)));
 }
 
@@ -1718,25 +1729,36 @@ function migrate(){
 /* ---------- 主人公をつくる ---------- */
 function createScreen(){
   app.textContent='';app.className='';
-  const pick={pron:'私',trait:'慎重',family:'両親と弟',likes:[],hair:'黒',style:'短め'};
-  const c=el('div',{class:'card fade'},el('h2',null,'あなたのこと'));
+  const pick={pron:'私',pronFree:'',trait:'慎重',traitFree:'',family:'両親と弟',famCall:'',famFree:'',club:'帰宅部',clubFree:'',about:'',likes:[],hair:'黒',style:'短め',skin:SKINS[1],acc:'なし',photo:null,photoPublic:false};
+  const c=el('div',{class:'card fade'},el('h2',null,'あなたのこと'),el('p',{class:'sub small'},'選択肢にないことは、自分の言葉で書きかえられます。書いたことは物語（AI）にも反映されます。'));
   const pv=el('canvas',{width:48,height:64,style:'width:96px;height:128px;image-rendering:pixelated;background:#f1ebe5;border-radius:10px;display:block;margin:0 auto 10px'});
-  const prev=()=>drawPortrait(pv,{hair:HAIRS[pick.hair],style:STYLES[pick.style],skin:'#f2c9a0',cl:'uniform',col:'#2b3352'},'smile');
+  const prev=()=>drawPortrait(pv,pick.photo?{photo:pick.photo}:{hair:HAIR2[pick.hair],style:STYLES[pick.style],skin:pick.skin,cl:'uniform',col:'#2b3352',acc:ACC_JA[pick.acc]||null},'smile');
   c.append(pv);
   const name=el('input',{type:'text',maxlength:8,placeholder:'名前（8文字まで）'});
   c.append(el('h3',null,'名前'),name);
-  function group(title,key,optsL,multi,lab){
+  function group(title,key,optsL,multi,lab,sw){
     const w=el('div');c.append(el('h3',{style:'margin-top:16px'},title),w);
     const draw=()=>{w.textContent='';for(const o of optsL){const on=multi?pick[key].includes(o):pick[key]===o;
-      w.append(el('label',{class:'opt'+(on?' on':''),on:{click:()=>{if(multi){const a=pick[key];if(a.includes(o))a.splice(a.indexOf(o),1);else{if(a.length>=2)a.shift();a.push(o);}}else pick[key]=o;draw();prev();}}},lab?lab(o):o));}};
-    draw();
+      w.append(el('label',{class:'opt'+(on?' on':''),style:sw?`background:${o};width:28px;height:28px;padding:0;border-width:${on?3:1}px`:'',on:{click:()=>{if(multi){const a=pick[key];if(a.includes(o))a.splice(a.indexOf(o),1);else{if(a.length>=2)a.shift();a.push(o);}}else pick[key]=o;draw();prev();}}},sw?'':(lab?lab(o):o)));}};
+    draw();return w;
   }
-  group('髪の色','hair',Object.keys(HAIRS));
+  const freeIn=(key,ph,max)=>{const i=el('input',{type:'text',maxlength:max,placeholder:ph,style:'margin-top:6px'});i.addEventListener('input',()=>{pick[key]=i.value.trim().slice(0,max);});c.append(i);return i;};
+  c.append(el('h3',{style:'margin-top:16px'},'見た目'),el('p',{class:'sub small'},'自分の写真から、ドット絵の立ち絵を作ることもできます。写真はこの端末の中だけでドット絵にされ、元の写真はどこにも送られません。'));
+  c.append(photoPicker(d=>{pick.photo=d;prev();pubRow.hidden=!d;}));
+  const pubBox=el('input',{type:'checkbox'});pubBox.addEventListener('change',()=>{pick.photoPublic=pubBox.checked;});
+  const pubRow=el('label',{class:'sub small',style:'display:block;margin-top:6px'},pubBox,' 写真のドット絵を、ほかのプレイヤーにも見せる（オフなら自分の画面だけ。他人の写真は使わないでね）');pubRow.hidden=true;c.append(pubRow);
+  group('髪の色','hair',Object.keys(HAIR2));
   group('髪型','style',Object.keys(STYLES));
-  group('一人称','pron',PRONS);
-  group('性格','trait',Object.keys(TRAITS));
+  group('肌の色','skin',SKINS,false,null,true);
+  group('小物','acc',Object.keys(ACC_JA));
+  group('一人称','pron',PRONS);freeIn('pronFree','自分で書く（例：わし、ぼく、あたし）',4);
+  group('性格','trait',Object.keys(TRAITS));freeIn('traitFree','自分の言葉で（例：好きなことには一直線、でも朝が弱い）',30);
   group('家族','family',Object.keys(FAMILIES));
+  freeIn('famCall','家族の呼び方（例：おかん、母ちゃん、ばあば）',6);
+  freeIn('famFree','家族のことを自由に（例：姉と犬のコタロウと暮らしている）',30);
+  group('部活・所属','club',['帰宅部','運動部','文化部','生徒会','バイト優先']);freeIn('clubFree','自分で書く（例：軽音部、天文部）',12);
   group('なんとなく好きなもの（2つまで）','likes',INTS,true,o=>INT_JA[o]);
+  c.append(el('h3',{style:'margin-top:16px'},'ひとことで、あなたは？'));freeIn('about','例：ゲームと深夜ラジオが好き。人前に出るのは苦手',40);
   prev();
   const err=el('p',{class:'sub',style:'color:#a33'});
   c.append(err,btn('この人生をはじめる',()=>{const n=name.value.trim().slice(0,8);if(!n){err.textContent='名前を入れてください';name.focus();return;}newGame(n,pick);},{main:true}),btn('もどる',()=>{S=null;render();},{ghost:true}));
@@ -1747,8 +1769,8 @@ function newGame(name,p){
   for(const k in TRAITS[p.trait])stats[k]=clamp(stats[k]+TRAITS[p.trait][k],0,100);
   const interests={};INTS.forEach(k=>interests[k]=5+Math.floor(Math.random()*6));
   (p.likes.length?p.likes:[rnd(INTS)]).forEach(k=>interests[k]=28);
-  const rel=JSON.parse(JSON.stringify(CAST));rel.family.role=FAMILIES[p.family].role;rel.family.name=FAMILIES[p.family].p.replace('さん','');
-  S={v:2,name,pron:p.pron,trait:p.trait,family:p.family,look:{hair:p.hair,style:p.style},ch:0,phase:'field',stats,interests,rel,path:'hs',pathStart:0,plan:null,faculty:null,after:null,goal:null,log:[],flags:{},ms:{},seen:[],acts:0,recent:[],turns:0,chStart:null,lastGoalOffer:-9,scene:null,created:Date.now(),map:'home',x:3,y:2,dir:2};
+  const rel=JSON.parse(JSON.stringify(CAST));rel.family.role=FAMILIES[p.family].role;rel.family.name=p.famCall||FAMILIES[p.family].p.replace('さん','');if(p.famFree)rel.family.role=p.famFree;
+  S={v:2,name,pron:(p.pronFree||p.pron).slice(0,4),trait:p.trait,family:p.family,famCall:p.famCall||'',profile:{trait:p.traitFree||'',fam:p.famFree||'',club:p.clubFree||p.club||'',about:p.about||''},photo:p.photo||null,photoPublic:!!(p.photo&&p.photoPublic),look:{hair:p.hair,style:p.style,skin:p.skin,acc:ACC_JA[p.acc]||null},ch:0,phase:'field',stats,interests,rel,path:'hs',pathStart:0,plan:null,faculty:null,after:null,goal:null,log:[],flags:{},ms:{},seen:[],acts:0,recent:[],turns:0,chStart:null,lastGoalOffer:-9,scene:null,created:Date.now(),map:'home',x:3,y:2,dir:2};
   view='field';startSeason(true);
 }
 
@@ -2013,7 +2035,7 @@ function loadGuests(){
   }).catch(()=>{});
 }
 function meCard(){
-  return {name:S.name,look:meLook(),ch:S.ch,stage:stage(),goal:S.goal?S.goal.text:'',word:S.word||'',trait:S.trait,path:S.path,start:S.created||0,axis:tendency().ax||'',ints:topInts(2)};
+  return {name:S.name,look:publicLook(),ch:S.ch,stage:stage(),goal:S.goal?S.goal.text:'',word:S.word||'',trait:S.trait,path:S.path,start:S.created||0,axis:tendency().ax||'',ints:topInts(2)};
 }
 function syncOnline(){
   if(!S||cfg.online===false)return;
@@ -2145,7 +2167,7 @@ function charScreen(){
 /* ---------- はじまりの日 ---------- */
 async function prologue(){
   await sayAll(T('高校2年の春。\n目覚ましより先に、窓の外の鳥の声で目が覚めた。\n……そして、二度寝した。'),{por:'me'});
-  await say(FAMILIES[S.family].p,T('{N}ー！ 遅刻するよー！！'),{por:'family'});
+  await say(T('{P}'),T('{N}ー！ 遅刻するよー！！'),{por:'family'});
   await sayAll(T('パンをくわえて、玄関を飛び出した。\nその一歩目の、足の下に――黄色いもの。\nバナナの皮だった。'),{por:'me'});
   const opt=[{l:'華麗によける',need:{body:35}},{l:'踏む（もう遅い）'},{l:'踏みながら、ポーズを決める',need:{create:30}}];
   const c=await ask('','どうする！？',opt.map(optOf),{por:'me'});
@@ -2168,6 +2190,140 @@ async function prologue(){
   await say('',T('湊の「夏休みが終わったら」までの、カウントダウンが始まった。\n――ところで、{I}は、何がしたいんだろう。'),{por:'me'});
   await say('','【あそびかた】\n町を歩いて、人やものに話しかけよう。季節ごとに「行動」が3回できる。\n！マークの人・場所で、物語が進む（いまは湊）。\n町を歩いていると、ときどきハプニングが起きる。\n🔒の選択肢は、ステータスが足りないと選べない。\n自分の部屋のベッドで眠ると、次の季節へ。',{});
 }
+
+
+/* ---------- リアルタイム：同じマップにいるプレイヤーが見える（Ably） ---------- */
+let rtReady=false,rt=null,rtCh=null,liveMap=null,lastMv=0;
+const PEERS={};// clientId -> {name,look,stage,goal,word,ch,map,x,y,fx,fy,t0,dir,talkT,talk}
+const LIVE_MAPS=['town','school','roof','cafe','city'];
+const NGW=/(死ね|しね|殺す|ころす|消えろ|きえろ|ブス|デブ|ガイジ|ちんこ|まんこ|セックス|レイプ|fuck|shit|bitch)/gi;
+const cleanT=(t,max)=>String(t||'').replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|\d{2,4}-?\d{2,4}-?\d{3,4}/gi,'').replace(NGW,'〇〇').replace(/[<>]/g,'').trim().slice(0,max);
+function rtInit(){
+  if(rt||!rtReady||cfg.online===false||!window.Ably)return;
+  try{
+    rt=new Ably.Realtime({authUrl:'/api/rt',authParams:{dev:DEV},clientId:DEV.slice(0,12),echoMessages:false});
+    rt.connection.on('failed',()=>{rt=null;});
+  }catch(e){rt=null;}
+}
+function loadAbly(){
+  if(window.Ably){rtInit();return;}
+  const s=document.createElement('script');s.src='https://cdn.ably.com/lib/ably.min-2.js';s.onload=rtInit;document.head.append(s);
+}
+function myLive(){return {name:S.name,look:publicLook(),stage:stage(),goal:S.goal?S.goal.text:'',word:S.word||'',ch:S.ch,x:S.x,y:S.y,d:S.dir};}
+function peerFrom(id,data){
+  const p=PEERS[id]||(PEERS[id]={fx:data.x,fy:data.y,t0:0});
+  if(p.x!=null&&(p.x!==data.x||p.y!==data.y)){p.fx=p.x;p.fy=p.y;p.t0=performance.now();}
+  Object.assign(p,{name:cleanT(data.name,8)||'だれか',look:data.look||p.look,stage:cleanT(data.stage,16),goal:cleanT(data.goal,40),word:cleanT(data.word,40),ch:data.ch|0,x:data.x|0,y:data.y|0,dir:data.d|0,seen:performance.now()});
+  return p;
+}
+async function liveJoin(m){
+  liveMap=m;
+  if(rtCh){const c=rtCh;rtCh=null;try{c.presence.leave();c.unsubscribe();c.presence.unsubscribe();c.detach();}catch(e){}}
+  for(const k in PEERS)delete PEERS[k];
+  if(!rt||!S||cfg.online===false||!LIVE_MAPS.includes(m))return;
+  const ch=rt.channels.get('mada:map:'+m);rtCh=ch;
+  try{
+    ch.subscribe('mv',msg=>{if(rtCh!==ch)return;const p=PEERS[msg.clientId];if(p)peerFrom(msg.clientId,{...p,name:p.name,x:msg.data.x,y:msg.data.y,d:msg.data.d,ch:p.ch});});
+    ch.subscribe('say',msg=>{if(rtCh!==ch)return;const p=PEERS[msg.clientId];if(!p)return;const t=cleanT(msg.data.text,40);if(!t)return;p.talk=t;p.talkT=performance.now();toast(`💬 ${p.name}「${t}」`,4500);});
+    ch.subscribe('to',msg=>{if(rtCh!==ch||!msg.data||msg.data.to!==DEV.slice(0,12))return;const p=PEERS[msg.clientId];const nm=p?p.name:'だれか';
+      if(msg.data.k==='wave')toast(`👋 ${nm}が、こっちに手をふっている`,4000);
+      if(msg.data.k==='with'){toast(`🤝 ${nm}が、あなたと一緒に過ごした`,4500);if(p)metAdd(msg.clientId,p,true);}});
+    ch.presence.subscribe(pm=>{if(rtCh!==ch||pm.clientId===DEV.slice(0,12))return;if(pm.action==='leave'||pm.action==='absent'){delete PEERS[pm.clientId];hud();return;}if(pm.data)peerFrom(pm.clientId,pm.data);if(pm.action==='enter')toast(`🟢 ${PEERS[pm.clientId].name}が、${mapName(m)}に来た`,3000);hud();});
+    await ch.presence.enter(myLive());
+    const mem=await ch.presence.get();
+    for(const pm of mem)if(pm.clientId!==DEV.slice(0,12)&&pm.data)peerFrom(pm.clientId,pm.data);
+    hud();
+  }catch(e){}
+}
+function liveTick(){
+  if(!S||S.phase!=='field'){if(liveMap&&rtCh)liveJoin(null);return;}
+  if(liveMap!==S.map&&rt)liveJoin(S.map);
+}
+function liveMove(){
+  if(!rtCh||!S)return;const t=performance.now();if(t-lastMv<150)return;lastMv=t;
+  try{rtCh.publish('mv',{x:S.x,y:S.y,d:S.dir});}catch(e){}
+  if(t-(liveMove.full||0)>20000){liveMove.full=t;try{rtCh.presence.update(myLive());}catch(e){}}
+}
+function livePeers(m,now){
+  if(liveMap!==m)return [];
+  const L=[];
+  for(const id in PEERS){const p=PEERS[id];const k=p.t0?Math.min(1,(now-p.t0)/220):1;const x=p.fx+(p.x-p.fx)*k,y=p.fy+(p.y-p.fy)*k;
+    L.push({peer:id,x,y,py:y,look:p.look||{hair:'#333',style:'short',skin:'#f2c9a0',cl:'tee',col:'#4f9aa8'},dir:p.dir,step:k<1?Math.floor(now/120)%2:0,talk:p.talk&&now-p.talkT<5000});}
+  return L;
+}
+function livePeerAt(m,x,y){if(liveMap!==m)return null;for(const id in PEERS){const p=PEERS[id];if(p.x===x&&p.y===y)return {id,p};}return null;}
+function liveCount(){return Object.keys(PEERS).length;}
+function metAdd(id,p,quiet){
+  S.met=S.met||[];
+  if(S.met.find(x=>x.id===id))return;
+  S.met.push({id,name:p.name,goal:p.goal||'',stage:p.stage||'',ch:S.ch,look:p.look,live:1});S.met=S.met.slice(-12);
+  addLog(`${p.name}と、同じ時間に同じ町で出会った${p.goal?`（目標：${p.goal}）`:''}`);save();
+}
+async function talkLive({id,p}){
+  const first=!(S.met||[]).find(x=>x.id===id);
+  if(first)await say('一期一会',`${p.name}――いま、同じ時間にこの町を歩いている人だ。`,{por:p.look});
+  metAdd(id,p);
+  await say(p.name,`${p.stage?`${p.stage}の${SEASONS[(p.ch||0)%4]}を生きている。`:''}${p.word?`\n「${p.word}」`:''}${p.goal?`\n目標は「${p.goal}」らしい。`:''}`,{por:p.look});
+  const c=await ask(p.name,'',['手をふる','ひとこと話しかける（この町にいる人に見える）',`${p.name}と一緒に過ごす（行動を使う）`,'さよなら'],{por:p.look});
+  if(c===0){try{rtCh.publish('to',{to:id,k:'wave'});}catch(e){}await say('',`${p.name}に、手をふった。`,{por:'me'});}
+  else if(c===1){
+    const r=await ask('','なんて話しかける？（40文字まで）',['やっぱりやめる'],{free:true,por:'me'});
+    if(typeof r==='object'){const t=cleanT(r.free,40);if(t){try{rtCh.publish('say',{text:t});}catch(e){}toast(`💬 ${S.name}「${t}」`,3000);}}
+  }else if(c===2){
+    const key='p_'+p.name;
+    if(!S.rel[key])addPerson(p.name,`同じ時間に出会った人（${p.stage||'？'}）`,6);
+    if(S.rel[key])S.rel[key].look=p.look;
+    try{rtCh.publish('to',{to:id,k:'with'});}catch(e){}
+    await doAct('friends',`${p.name}と過ごす`,{key:S.rel[key]?key:null,line:`${p.name}と、${mapName(S.map)}で一緒に過ごした。\n画面の向こうにも、たしかに誰かの人生があった。\n同じ時間に、同じ町にいた。それだけのことが、なぜか少しうれしかった。`});
+  }
+}
+fetch('/api/rt').then(r=>r.ok?r.json():{rt:false}).then(j=>{rtReady=!!j.rt;if(rtReady&&cfg.online!==false)loadAbly();}).catch(()=>{});
+setInterval(liveTick,500);
+
+
+/* ---------- 自分らしさ：自由なプロフィールと、写真から作るドット絵 ---------- */
+const PHOTO_IMG={};
+function photoImg(src){if(PHOTO_IMG[src])return PHOTO_IMG[src];const im=new Image();im.src=src;PHOTO_IMG[src]=im;return im;}
+function drawPhoto(c,src){
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const im=photoImg(src);
+  const paint=()=>{x.clearRect(0,0,48,64);x.drawImage(im,0,0,48,64);};
+  if(im.complete&&im.naturalWidth)paint();else{x.fillStyle='#d8cfc6';x.fillRect(0,0,48,64);im.addEventListener('load',paint,{once:true});}
+}
+// 写真をこの端末の中だけでドット絵にする（元の写真はどこにも送らない）
+function photoToDot(file,coarse){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file);const im=new Image();
+    im.onload=()=>{
+      const W=coarse?24:48,H=coarse?32:64;
+      const sw=im.naturalWidth,sh=im.naturalHeight;let cw=sw,ch=sw*4/3;if(ch>sh){ch=sh;cw=sh*3/4;}
+      const sx=(sw-cw)/2,sy=Math.max(0,Math.min(sh-ch,(sh-ch)*0.35));
+      const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+      x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,sx,sy,cw,ch,0,0,W,H);
+      const d=x.getImageData(0,0,W,H),a=d.data,L=6,st=255/(L-1);
+      for(let i=0;i<a.length;i+=4){
+        let r=a[i],g2=a[i+1],b=a[i+2];const m=(r+g2+b)/3;
+        r=m+(r-m)*1.25;g2=m+(g2-m)*1.25;b=m+(b-m)*1.25;// 少し鮮やかに
+        a[i]=clamp(Math.round(r/st)*st,0,255);a[i+1]=clamp(Math.round(g2/st)*st,0,255);a[i+2]=clamp(Math.round(b/st)*st,0,255);a[i+3]=255;
+      }
+      x.putImageData(d,0,0);
+      const o=document.createElement('canvas');o.width=48;o.height=64;const ox=o.getContext('2d');ox.imageSmoothingEnabled=false;ox.drawImage(c,0,0,48,64);
+      URL.revokeObjectURL(url);res(o.toDataURL('image/png'));
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'));};
+    im.src=url;
+  });
+}
+function photoPicker(onDone){
+  const inp=el('input',{type:'file',accept:'image/*',style:'display:none'});
+  let coarse=true,file=null;
+  const redo=async()=>{if(!file)return;try{onDone(await photoToDot(file,coarse));}catch(e){toast('この画像は読みこめませんでした');}};
+  inp.addEventListener('change',()=>{file=inp.files&&inp.files[0];redo();});
+  const w=el('div',{class:'row'},btn('写真を選ぶ',()=>inp.click()),btn('ドットの細かさを切りかえ',()=>{coarse=!coarse;redo();},{ghost:true}),btn('写真をやめる',()=>{file=null;onDone(null);},{ghost:true}),inp);
+  return w;
+}
+function publicLook(){const L=meLook();if(!S.photoPublic)delete L.photo;return L;}
+function profileText(){const p=S.profile||{};return [p.trait&&`性格:${p.trait}`,p.fam&&`家族:${p.fam}`,p.club&&`所属:${p.club}`,p.about&&`自己紹介:${p.about}`].filter(Boolean).join('／');}
 
 /* ---------- 起動 ---------- */
 loadGuests();

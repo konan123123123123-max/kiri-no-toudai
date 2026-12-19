@@ -44,11 +44,14 @@ const TYPES = ['陽気', 'クール', 'ふしぎ', 'おせっかい', 'ねむそ
 const SPOTS = ['park', 'river', 'street', 'station', 'school'];
 const AXES = ['adv', 'bond', 'inner', 'steady'];
 
+// 写真から作った48×64のドット絵（PNG）だけ受けつける
+const photoOk = (p) => typeof p === 'string' && p.length < 20000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p);
 function cleanLook(l) {
   l = l || {};
   return {
     hair: col(l.hair, '#1f1b24'), style: pickOf(l.style, STYLES, 'short'), skin: col(l.skin, '#f2c9a0'),
     cl: pickOf(l.cl, CLOTHES, 'tee'), col: col(l.col, '#4f7fbf'), acc: pickOf(l.acc || '', ACCS, '') || null,
+    ...(photoOk(l.photo) ? { photo: l.photo } : {}),
   };
 }
 function cleanWalker(b, dev) {
@@ -133,6 +136,7 @@ module.exports = async (req, res) => {
       const dev = String(body.dev || '');
       if (!okDev(dev)) return res.status(400).json({ error: 'bad id' });
       const id = dev.slice(0, 12);
+      if (await redis('SISMEMBER', 'mada:ban', id)) return res.status(403).json({ error: 'banned' });
       if (t === 'walkers') {
         if (await limited(`mada:lim:w:${id}`, 300)) return res.status(429).json({ error: 'too many' });
         const w = cleanWalker(body.me, dev);
@@ -155,7 +159,9 @@ module.exports = async (req, res) => {
         const text = s(body.text, 60), from = s(body.from, 8);
         if (!text || !from) return res.status(400).json({ error: 'empty' });
         const key = 'mada:msg:' + to;
-        await pipeline([['LPUSH', key, JSON.stringify({ from, text, ch: n(body.ch, 0, 24), t: Date.now() })], ['LTRIM', key, 0, 19], ['EXPIRE', key, 60 * DAY]]);
+        const raw = JSON.stringify({ from, text, ch: n(body.ch, 0, 24), t: Date.now() });
+        await pipeline([['LPUSH', key, raw], ['LTRIM', key, 0, 19], ['EXPIRE', key, 60 * DAY],
+          ['LPUSH', 'mada:msglog', JSON.stringify({ to, fromId: id, raw })], ['LTRIM', 'mada:msglog', 0, 299]]);
         return res.status(200).json({ ok: true });
       }
       return res.status(400).json({ error: 'bad type' });
