@@ -8,5 +8,12 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "ably": "^2.30.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "scripts": {
+    "build3d": "esbuild src/town3d.js --bundle --minify --format=iife --target=es2019 --outfile=3d/town3d.js"
   }
 }
