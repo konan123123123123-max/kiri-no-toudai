@@ -137,15 +137,24 @@ export async function upgradeReal(c) {
   /* ---------- 小物 ---------- */
   c.town.traverse((o) => { if (o.userData.kind === 'b' || o.userData.kind === 'L') o.visible = false; });
   const fit = (g, h) => h / Math.max(0.01, sizeOf(g).y);
-  const lampS = fit(lamp, 2.6), poleS = fit(pole, 3.9), benchS = fit(bench, 0.5), boxS = fit(ubox, 0.75), shrubS = fit(shrub, 0.55);
+  const poleS = fit(pole, 3.9), benchS = fit(bench, 0.5), boxS = fit(ubox, 0.75), shrubS = fit(shrub, 0.55);
+  // 街灯：金属の柱の上にランタンをのせる
+  const lampHead = fit(lamp, 0.42);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5, metalness: 0.7 });
+  const poleGeo = new THREE.CylinderGeometry(0.035, 0.05, 2.3, 10);
+  const lampGlass = [];
+  function streetLamp(x, z) {
+    const p = new THREE.Mesh(poleGeo, poleMat); p.position.set(x, 1.15, z); p.castShadow = true; c.town.add(p);
+    const h = place(lamp, x, z, lampHead, 0); h.position.y = 2.3;
+  }
   // 歩道の街灯と電柱（電線つき）
   const poleTops = [];
   for (let x = 1; x < c.W; x += 6) {
-    place(lamp, c.TX(x) + 0.3, c.TZ(11) + 0.3, lampS, Math.PI);
+    streetLamp(c.TX(x) + 0.3, c.TZ(11) + 0.35);
     const p = place(pole, c.TX(x + 3), c.TZ(7) - 0.3, poleS, 0);
     poleTops.push(new THREE.Vector3(c.TX(x + 3), 3.6, c.TZ(7) - 0.3));
   }
-  place(lamp, c.TX(25), c.TZ(14), lampS, 0);
+  streetLamp(c.TX(25), c.TZ(14));
   const wireMat = new THREE.LineBasicMaterial({ color: 0x1c1c1c });
   for (let i = 0; i < poleTops.length - 1; i++) for (const [dy, dz] of [[0, -0.18], [0, 0.18], [-0.35, 0]]) {
     const a = poleTops[i].clone().add(new THREE.Vector3(0, dy, dz)), b = poleTops[i + 1].clone().add(new THREE.Vector3(0, dy, dz));
@@ -207,7 +216,7 @@ export async function upgradeReal(c) {
     m.customProgramCacheKey = () => 'dress-v1';
     return m;
   }
-  const BODY = { male: { g: male, h: 1.81, w: 0.93 }, female: { g: female, h: 1.77, w: 0.83 } };
+  const BODY = { male: { g: male, h: 1.81, w: 0.9 }, female: { g: female, h: 1.77, w: 0.83 } };
   function person(L) {
     const B = BODY[L.sex || 'male'];
     const root = new THREE.Group();
@@ -219,7 +228,7 @@ export async function upgradeReal(c) {
       if (o.isBone) bones[o.name] = o;
       if (o.isMesh) {
         o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-        if (/Superhero/i.test(o.material.name)) { o.material = dress(o.material, { ...L.clothes, h: B.h, w: B.w }); skinParent = o.parent; }
+        if (/Superhero|Regular/i.test(o.material.name)) { o.material = dress(o.material, { ...L.clothes, h: B.h, w: B.w }); skinParent = o.parent; }
       }
     });
     // 髪：頭の骨にあわせて同じ骨格につなぎなおす

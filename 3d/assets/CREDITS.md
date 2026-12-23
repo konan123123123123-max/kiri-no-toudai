@@ -5,7 +5,7 @@
 
 | 場所 | 素材 | 作者・配布元 | ライセンス |
 |---|---|---|---|
-| `people/male.glb` `people/female.glb` `people/hair_*.glb` | Universal Base Characters（無料版）＋ Universal Animation Library 1・2（Standard） | Quaternius（https://quaternius.com） | CC0 1.0 |
+| `people/male.glb` `people/female.glb` `people/hair_*.glb` | Universal Base Characters（Source版の Regular 体型）＋ Universal Animation Library 1・2（Standard） | Quaternius（https://quaternius.com） | CC0 1.0 |
 | `props/tree_small.glb` | tree_small_02 | Poly Haven（https://polyhaven.com/a/tree_small_02） | CC0 1.0 |
 | `props/jacaranda.glb` | jacaranda_tree | Poly Haven | CC0 1.0 |
 | `props/street_lamp.glb` | street_lamp_01 | Poly Haven | CC0 1.0 |
