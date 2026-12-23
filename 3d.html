@@ -24,6 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1620;font-family:sy
 #dlgName{display:inline-block;background:#f2d7a0;color:#2a2630;border-radius:6px;padding:0 8px;font-size:13px;margin-bottom:4px}
 #dlgName:empty{display:none}
 #fps{font-size:11px;opacity:.7}
+#loading{left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(26,22,32,.8);color:#fff;border-radius:12px;padding:12px 18px;font-size:14px}
 #back,#styleBtn{color:#fff;text-decoration:none}
 </style>
 </head>
@@ -31,13 +32,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1620;font-family:sy
 <div id="view"></div>
 <div id="top" class="ui">
   <div style="display:flex;flex-direction:column;gap:6px"><span class="tag">灯野町（3D試作）</span><span class="tag" id="fps">-</span><a class="tag" id="back" href="/">← 2D版にもどる</a><a class="tag" id="styleBtn" href="?style=real">リアル版を見る</a></div>
-  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div id="seasons"><button>春</button><button>夏</button><button>秋</button><button>冬</button></div><button id="bEve">夕方にする</button></div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div id="seasons"><button>春</button><button>夏</button><button>秋</button><button>冬</button></div><button id="bEve">夕方にする</button><button id="bRain" class="rot" hidden>雨にする</button><button id="bSound" class="rot" hidden>🔊</button></div>
 </div>
+<div id="loading" class="ui" hidden></div>
 <div id="stick" class="ui"><div id="knob"></div></div>
 <div id="rots" class="ui"><button class="rot" id="rotL">⟲</button><button class="rot" id="rotR">⟳</button></div>
 <button id="bA" class="ui">話す</button>
 <div id="dlg" class="ui" hidden><div id="dlgName"></div><div id="dlgText"></div></div>
-<script>(function(){var r=new URLSearchParams(location.search).get("style")==="real",b=document.getElementById("styleBtn");b.href=r?"/3d.html":"/3d.html?style=real";b.textContent=r?"ローポリ版を見る":"リアル版を見る";document.querySelector(".tag").textContent=r?"灯野町（3D試作・リアル）":"灯野町（3D試作）";})();</script>
-<script src="/3d/town3d.js"></script>
+<script>(function(){var r=new URLSearchParams(location.search).get("style")==="real",b=document.getElementById("styleBtn");b.href=r?"/3d.html":"/3d.html?style=real";b.textContent=r?"ローポリ版を見る":"リアル版を見る";document.querySelector(".tag").textContent=r?"灯野町（3D試作・リアル）":"灯野町（3D試作）";if(r){var l=document.getElementById("loading");l.hidden=false;l.textContent="町を読みこみ中…";}})();</script>
+<script type="module" src="/3d/js/town3d.js"></script>
 </body>
 </html>
