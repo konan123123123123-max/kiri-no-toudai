@@ -14,6 +14,6 @@
     "three": "^0.188.0"
   },
   "scripts": {
-    "build3d": "esbuild src/town3d.js --bundle --minify --format=iife --target=es2019 --outfile=3d/town3d.js"
+    "build3d": "rm -rf 3d/js && esbuild src/town3d.js --bundle --minify --format=esm --splitting --target=es2020 --outdir=3d/js"
   }
 }

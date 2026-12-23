@@ -2,6 +2,8 @@
 // ローポリ（かわいい感じ）、キャラの後ろから追いかける視点
 // ビルド: npm run build3d（esbuildで 3d/town3d.js に1ファイルにまとめる）
 import * as THREE from 'three';
+// リアル版で素材を読みこんだあとに差しこむ処理
+const HOOK = { tick: null, season: null, sky: null };
 
 /* ---------- 町の地図（2D版と同じ） ---------- */
 const ROWS = [
@@ -227,11 +229,12 @@ for (const b of buildings) {
   g.position.set(cx, 0, cz);
   town.add(g);
   buildingGroups.push(g);
-  mesh(box(w - 0.1, hgt, d - 0.1), mat(WALL[wallCh], { tex: wallCh === 'H' ? 'siding' : 'plaster' }), 0, hgt / 2, 0, g);
+  const wallMesh = mesh(box(w - 0.1, hgt, d - 0.1), mat(WALL[wallCh], { tex: wallCh === 'H' ? 'siding' : 'plaster' }), 0, hgt / 2, 0, g);
+  g.userData.info = { wallMesh, wallCh, school, station, roof: b.roof, w, d, hgt, cells: b.cells };
   // 屋根：学校と駅は平ら、ほかは切妻
   const rc = ROOF[b.roof];
   if (school || station) {
-    mesh(box(w + 0.1, 0.25, d + 0.1), mat(rc), 0, hgt + 0.12, 0, g);
+    g.userData.info.roofMesh = mesh(box(w + 0.1, 0.25, d + 0.1), mat(rc), 0, hgt + 0.12, 0, g);
   } else {
     const shape = new THREE.Shape();
     shape.moveTo(-(d / 2 + 0.2), 0); shape.lineTo(0, 1.1); shape.lineTo(d / 2 + 0.2, 0); shape.lineTo(-(d / 2 + 0.2), 0);
@@ -240,6 +243,7 @@ for (const b of buildings) {
     rg.rotateY(Math.PI / 2);
     const r = mesh(rg, mat(rc, { tex: 'roof' }), 0, hgt, 0, g);
     r.castShadow = true;
+    g.userData.info.roofMesh = r;
   }
   // 正面（南側）の窓・ドア・ひさし
   const front = d / 2 - 0.04;
@@ -296,7 +300,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const snow = mesh(new THREE.ConeGeometry(0.45, 0.25, 6), mat(0xffffff), 0, 1.0, 0, g);
     snow.visible = false;
     town.add(g);
-    trees.push({ c1, c2, snow, k: (x + y) % 3 });
+    trees.push({ c1, c2, snow, k: (x + y) % 3, g, x, y });
   }
   if (t === 'F') {
     for (let i = 0; i < 4; i++) {
@@ -305,7 +309,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     }
   }
   if (t === 'b') {
-    const g = new THREE.Group(); g.position.set(TX(x), 0, TZ(y)); town.add(g);
+    const g = new THREE.Group(); g.position.set(TX(x), 0, TZ(y)); town.add(g); g.userData.kind = 'b';
     mesh(box(0.9, 0.06, 0.32), mat(0x9a6a3a), 0, 0.32, 0, g);
     mesh(box(0.9, 0.25, 0.05), mat(0x8a5a30), 0, 0.5, -0.15, g);
     mesh(box(0.06, 0.32, 0.3), mat(0x4a4a4a), -0.38, 0.16, 0, g);
@@ -317,9 +321,9 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     mesh(box(0.55, 0.5, 0.05), mat(0xdfe8f0, { emissive: 0x334455 }), 0, 1.0, 0.28, g, false);
   }
   if (t === 'L') {
-    mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), mat(0x4a4a52), TX(x), 1.1, TZ(y), town);
+    mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 6), mat(0x4a4a52), TX(x), 1.1, TZ(y), town).userData.kind = 'L';
     const lamp = mesh(box(0.3, 0.2, 0.3), mat(0xfff2c0, { emissive: 0x000000 }), TX(x), 2.2, TZ(y), town);
-    lamp.userData.lamp = 1;
+    lamp.userData.lamp = 1; lamp.userData.kind = 'L';
   }
   if (t === 'P') {
     mesh(box(0.9, 0.7, 0.06), mat(0x8a5a30), TX(x), 0.95, TZ(y), town);
@@ -415,6 +419,7 @@ function makeRealChar(L) {
   return root;
 }
 function animate(ch, moving, dt) {
+  if (ch.userData.anim) { ch.userData.anim(moving, dt); return; }
   const u = ch.userData;
   u.t += dt * (moving ? 10 : 2);
   const s = moving ? Math.sin(u.t) * (REAL ? 0.45 : 0.6) : 0;
@@ -457,7 +462,7 @@ try {
     }
   }
 } catch (e) {}
-const player = makeChar(me.look);
+let player = makeChar(me.look);
 scene.add(player);
 
 /* ---------- 当たり判定 ---------- */
@@ -553,6 +558,7 @@ function setSeason(se) {
   scene.traverse((o) => { if (o.userData.flower) o.visible = se !== 3; });
   parts.visible = !!C.part; if (C.part) { partMat.color.setHex(C.part); partMat.size = se === 3 ? 0.14 : 0.1; }
   applySky();
+  if (HOOK.season) HOOK.season(se);
   document.querySelectorAll('#seasons button').forEach((b, i) => b.classList.toggle('on', i === se));
 }
 function applySky() {
@@ -574,6 +580,7 @@ function applySky() {
     if (o.userData.lamp) o.material = mat(0xfff2c0, { emissive: evening ? 0xffd27a : 0x000000 });
     if (o.userData.win) o.material = mat(evening ? 0xffe0a0 : 0x9fd0ea, { roughness: 0.2, emissive: evening ? 0x8a6a2a : 0x000000 });
   });
+  if (HOOK.sky) HOOK.sky();
 }
 document.querySelectorAll('#seasons button').forEach((b, i) => b.addEventListener('click', () => setSeason(i)));
 document.getElementById('bEve').addEventListener('click', (e) => { evening = !evening; e.target.textContent = evening ? '昼にする' : '夕方にする'; applySky(); });
@@ -623,7 +630,7 @@ function loop() {
   }
   const moving = !!(mx || mz);
   if (moving) {
-    const sp = 3.2 * dt;
+    const sp = (HOOK.speed || 3.2) * dt;
     const nx = me.x + mx * sp, nz = me.z + mz * sp;
     if (canStand(nx, me.z)) me.x = nx; else if (target) target = null;
     if (canStand(me.x, nz)) me.z = nz;
@@ -669,6 +676,7 @@ function loop() {
   }
   // 近くに話せる人がいたら「話す」を光らせる
   document.getElementById('bA').classList.toggle('hot', !dlgOpen && !!nearNpc());
+  if (HOOK.tick) HOOK.tick(dt, moving, t);
   renderer.render(scene, camera);
   fpsN++; fpsT += dt; if (fpsT > 1) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
   if (!window.__stopLoop) requestAnimationFrame(loop);
@@ -680,3 +688,11 @@ camera.position.set(me.x, REAL ? 4.6 : 7.2, me.z + (REAL ? 5.6 : 5.2));
 say(me.name ? `${me.name}` : '', '3Dの試作版です。灯野町を歩いてみてください。\n左下のスティックで移動、画面をドラッグで視点を回す、行きたい場所をタップでも歩けます。\n人の近くで「話す」。右上で季節と夕方を切りかえられます。');
 loop();
 window.__town3d = { me, setSeason, render: () => renderer.render(scene, camera), loopOnce: loop };
+if (REAL) {
+  import('./real.js').then(({ upgradeReal }) => upgradeReal({
+    THREE, scene, renderer, camera, sun, hemi, town, groundMeshes, buildingGroups, trees, NPCS, me, HOOK, mat, TX, TZ, at, W, H, water, waterMat, parts, partMat, doors,
+    get player() { return player; }, set player(p) { scene.remove(player); player = p; scene.add(p); },
+    get season() { return SE; }, get evening() { return evening; },
+    setSeason, applySky, say,
+  })).catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = '素材の読みこみに失敗しました（簡易表示のままです）'; });
+}
