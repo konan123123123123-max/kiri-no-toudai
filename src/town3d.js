@@ -48,6 +48,9 @@ const SEASON_COL = [
   { grass: 0xe9eff3, grass2: 0xd3dde4, canopy: null, sky: 0xc9d6e2, fog: 0xe3e9ef, part: 0xffffff },
 ];
 
+/* ---------- 絵柄：ローポリ / リアル寄り（?style=real） ---------- */
+const REAL = new URLSearchParams(location.search).get('style') === 'real';
+
 /* ---------- 画面 ---------- */
 const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
@@ -55,10 +58,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = REAL ? 0.95 : 1.05;
+if (REAL) renderer.outputColorSpace = THREE.SRGBColorSpace;
 view.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120);
+const camera = new THREE.PerspectiveCamera(REAL ? 42 : 48, 1, 0.1, 140);
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h, false);
@@ -71,7 +75,8 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.4);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(REAL ? 2048 : 1024, REAL ? 2048 : 1024);
+if (REAL) { sun.shadow.radius = 3; sun.shadow.normalBias = 0.02; }
 const sc = sun.shadow.camera;
 sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60;
 sun.shadow.bias = -0.0008;
@@ -79,12 +84,50 @@ scene.add(sun, sun.target);
 
 /* ---------- 材質（色ごとに使い回す） ---------- */
 const MATS = new Map();
+// リアル寄りのときだけ、模様（質感）をプログラムで描く。画像ファイルは使わない
+const TEX = {};
+function rnd(seed) { let x = seed; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+function texture(kind) {
+  if (TEX[kind]) return TEX[kind];
+  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), r = rnd(kind.length * 977 + 13);
+  g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, N, N);
+  const speck = (n, a, b, sz) => { for (let i = 0; i < n; i++) { const v = a + r() * (b - a) | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * N, r() * N, sz, sz); } };
+  if (kind === 'grass') { speck(9000, 195, 255, 2); for (let i = 0; i < 1400; i++) { const v = 175 + r() * 80 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.beginPath(); const x = r() * N, y = r() * N; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 4, y - 3 - r() * 5); g.stroke(); } }
+  else if (kind === 'asphalt') { speck(16000, 185, 255, 1.5); speck(300, 150, 180, 3); }
+  else if (kind === 'paving') { speck(6000, 190, 255, 2); g.strokeStyle = '#9a9a9a'; g.lineWidth = 3; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * 128); g.lineTo(N, i * 128); g.stroke(); g.beginPath(); g.moveTo(i * 128 + (i % 2) * 0, 0); g.lineTo(i * 128, N); g.stroke(); } }
+  else if (kind === 'plaster') { speck(12000, 222, 255, 2); speck(200, 205, 225, 4); }
+  else if (kind === 'siding') { speck(5000, 205, 255, 2); for (let y = 0; y < N; y += 32) { g.fillStyle = '#b8b8b8'; g.fillRect(0, y, N, 3); g.fillStyle = '#f6f6f6'; g.fillRect(0, y + 3, N, 2); } }
+  else if (kind === 'roof') { for (let y = 0; y < N; y += 32) for (let x = -(y / 32 % 2) * 16; x < N; x += 32) { const v = 185 + r() * 60 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 1, y + 1, 30, 29); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 27, 32, 5); } }
+  else if (kind === 'bark') { for (let x = 0; x < N; x += 3) { const v = 120 + r() * 120 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 2 + r() * 3, N); } }
+  else if (kind === 'leaf') { speck(4000, 185, 255, 6); speck(1500, 150, 200, 3); }
+  else if (kind === 'wood') { for (let y = 0; y < N; y += 2) { const v = 180 + Math.sin(y * 0.3 + r()) * 30 + r() * 30 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, N, 2); } }
+  else if (kind === 'cloth') { for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const v = ((x + y) / 2) % 2 ? 235 : 215; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2); } }
+  else speck(8000, 228, 255, 2);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (TEX[kind] = t);
+}
 const mat = (color, opt = {}) => {
   const k = color + JSON.stringify(opt);
-  if (!MATS.has(k)) MATS.set(k, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, metalness: 0, ...opt }));
+  if (!MATS.has(k)) {
+    const { tex, ...o } = opt;
+    if (REAL) {
+      const map = texture(tex || 'noise');
+      MATS.set(k, new THREE.MeshStandardMaterial({ color, map, bumpMap: map, bumpScale: tex ? 0.25 : 0.05, roughness: 0.9, metalness: 0, ...o }));
+    } else MATS.set(k, new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, metalness: 0, ...o }));
+  }
   return MATS.get(k);
 };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+// リアル寄りでは模様が引きのばされないよう、面の大きさに合わせてUVを広げる
+const box = (w, h, d) => {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (REAL) {
+    const uv = geo.attributes.uv, span = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const j = f * 4 + i; uv.setXY(j, uv.getX(j) * span[f][0], uv.getY(j) * span[f][1]); }
+  }
+  return geo;
+};
 function mesh(geo, m, x, y, z, parent = scene, shadow = true) {
   const o = new THREE.Mesh(geo, m);
   o.position.set(x, y, z);
@@ -108,24 +151,26 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else groundTiles[(x * 7 + y * 13) % 5 === 1 ? 'grass2' : 'grass'].push([x, y]);
 }
 const groundMeshes = {};
-function groundLayer(key, color, h) {
+const GROUND_TEX = {};
+function groundLayer(key, color, h, tex) {
+  GROUND_TEX[key] = tex;
   const list = groundTiles[key];
-  const im = new THREE.InstancedMesh(box(1, h, 1), mat(color), list.length);
+  const im = new THREE.InstancedMesh(box(1, h, 1), mat(color, { tex }), list.length);
   const m4 = new THREE.Matrix4();
   list.forEach(([x, y], i) => { m4.makeTranslation(TX(x), h / 2 - 0.2, TZ(y)); im.setMatrixAt(i, m4); });
   im.receiveShadow = true;
   town.add(im);
   groundMeshes[key] = im;
 }
-groundLayer('grass', 0x8cc46e, 0.2);
-groundLayer('grass2', 0x7ab35e, 0.2);
-groundLayer('path', 0xd6c6a6, 0.22);
-groundLayer('road', 0x5a5a62, 0.18);
-groundLayer('sand', 0xe3cf96, 0.2);
+groundLayer('grass', 0x8cc46e, 0.2, 'grass');
+groundLayer('grass2', 0x7ab35e, 0.2, 'grass');
+groundLayer('path', 0xd6c6a6, 0.22, 'paving');
+groundLayer('road', 0x5a5a62, 0.18, 'asphalt');
+groundLayer('sand', 0xe3cf96, 0.2, 'noise');
 // 道路の白線
 for (let x = 0; x < W; x++) mesh(box(0.5, 0.02, 0.12), mat(0xf2ecd0), TX(x), -0.01, TZ(9), town, false);
 // 川（少し低く、ゆらゆら）
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x3a86b0, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true });
+const waterMat = REAL ? new THREE.MeshStandardMaterial({ color: 0x2a5f7a, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.9 }) : new THREE.MeshStandardMaterial({ color: 0x3a86b0, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true });
 const waterGeo = new THREE.PlaneGeometry(20, 2, 40, 4);
 waterGeo.rotateX(-Math.PI / 2);
 const water = new THREE.Mesh(waterGeo, waterMat);
@@ -137,10 +182,13 @@ const waterBase = waterGeo.attributes.position.array.slice();
 mesh(box(20, 0.1, 2), mat(0x2a5a70), TX(12) + 9.5, -0.32, TZ(19.5), town, false);
 // 橋
 for (let i = 0; i < 2; i++) {
-  mesh(box(1, 0.12, 2.6), mat(0x9a7048), TX(13 + i), 0.02, TZ(19.5), town);
+  mesh(box(1, 0.12, 2.6), mat(0x9a7048, { tex: 'wood' }), TX(13 + i), 0.02, TZ(19.5), town);
 }
 mesh(box(0.1, 0.35, 2.6), mat(0x6a4630), TX(13) - 0.48, 0.2, TZ(19.5), town);
 mesh(box(0.1, 0.35, 2.6), mat(0x6a4630), TX(14) + 0.48, 0.2, TZ(19.5), town);
+
+// 町の外側の地面（リアル寄りで地平線まで続いて見えるように）
+if (REAL) { const out = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x6f8a50, roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.y = -0.21; out.receiveShadow = true; scene.add(out); }
 
 /* ---------- 建物 ---------- */
 const seen = new Set();
@@ -179,7 +227,7 @@ for (const b of buildings) {
   g.position.set(cx, 0, cz);
   town.add(g);
   buildingGroups.push(g);
-  mesh(box(w - 0.1, hgt, d - 0.1), mat(WALL[wallCh]), 0, hgt / 2, 0, g);
+  mesh(box(w - 0.1, hgt, d - 0.1), mat(WALL[wallCh], { tex: wallCh === 'H' ? 'siding' : 'plaster' }), 0, hgt / 2, 0, g);
   // 屋根：学校と駅は平ら、ほかは切妻
   const rc = ROOF[b.roof];
   if (school || station) {
@@ -190,7 +238,7 @@ for (const b of buildings) {
     const rg = new THREE.ExtrudeGeometry(shape, { depth: w + 0.2, bevelEnabled: false });
     rg.translate(0, 0, -(w + 0.2) / 2);
     rg.rotateY(Math.PI / 2);
-    const r = mesh(rg, mat(rc), 0, hgt, 0, g);
+    const r = mesh(rg, mat(rc, { tex: 'roof' }), 0, hgt, 0, g);
     r.castShadow = true;
   }
   // 正面（南側）の窓・ドア・ひさし
@@ -230,17 +278,21 @@ for (const b of buildings) {
 /* ---------- 木・花・小物 ---------- */
 const trees = [];
 const trunkGeo = new THREE.CylinderGeometry(0.1, 0.14, 0.8, 6);
-const canopyGeo = new THREE.IcosahedronGeometry(0.55, 0);
-const canopyGeo2 = new THREE.IcosahedronGeometry(0.38, 0);
+const canopyGeo = REAL ? new THREE.IcosahedronGeometry(0.55, 3) : new THREE.IcosahedronGeometry(0.55, 0);
+const canopyGeo2 = REAL ? new THREE.IcosahedronGeometry(0.38, 3) : new THREE.IcosahedronGeometry(0.38, 0);
+// リアル寄り：葉のかたまりを少しでこぼこにする
+if (REAL) for (const gg of [canopyGeo, canopyGeo2]) { const a = gg.attributes.position; for (let i = 0; i < a.count; i++) { const k = 1 + Math.sin(a.getX(i) * 9) * 0.06 + Math.cos(a.getY(i) * 11 + a.getZ(i) * 7) * 0.06; a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); } gg.computeVertexNormals(); }
+const LEAF = REAL ? { tex: 'leaf' } : {};
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const t = at(x, y);
   if (t === 'T') {
     const g = new THREE.Group();
     const s = 0.85 + ((x * 31 + y * 17) % 7) / 20;
     g.position.set(TX(x), 0, TZ(y)); g.scale.setScalar(s); g.rotation.y = (x * 13 + y * 7) % 6;
-    mesh(trunkGeo, mat(0x6a4630), 0, 0.4, 0, g);
-    const c1 = mesh(canopyGeo, mat(0xf5b8cc), 0, 1.05, 0, g);
-    const c2 = mesh(canopyGeo2, mat(0xe594ae), 0.22, 1.45, 0.1, g);
+    mesh(trunkGeo, mat(0x6a4630, { tex: 'bark' }), 0, 0.4, 0, g);
+    const c1 = mesh(canopyGeo, mat(0xf5b8cc, LEAF), 0, 1.05, 0, g);
+    const c2 = mesh(canopyGeo2, mat(0xe594ae, LEAF), 0.22, 1.45, 0.1, g);
+    if (REAL) { g.scale.multiplyScalar(1.35); }
     const snow = mesh(new THREE.ConeGeometry(0.45, 0.25, 6), mat(0xffffff), 0, 1.0, 0, g);
     snow.visible = false;
     town.add(g);
@@ -283,8 +335,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 }
 
 /* ---------- キャラクター（ローポリのちびキャラ） ---------- */
-const SKIN = 0xf2c9a0;
 function makeChar(L) {
+  if (REAL) return makeRealChar(L);
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
   const cl = new THREE.Color(L.col || '#4f7fbf').getHex();
@@ -323,13 +375,52 @@ function makeChar(L) {
   root.userData = { legL, legR, armL, armR, body, head, t: 0 };
   return root;
 }
+// リアル寄りの人：7頭身くらい、なめらかな形
+function makeRealChar(L) {
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+  const cl = new THREE.Color(L.col || '#4f7fbf').getHex();
+  const hair = new THREE.Color(L.hair || '#1f1b24').getHex();
+  const skin = new THREE.Color(L.skin || '#f2c9a0').getHex();
+  const cloth = mat(cl, { tex: 'cloth' }), pants = mat(L.old ? 0x4a4438 : 0x2e3140, { tex: 'cloth' }), sk = mat(skin, { roughness: 0.6 }), hm = mat(hair, { roughness: 0.5 });
+  const shoe = mat(0x2a2420, { roughness: 0.4 });
+  const limb = (r, len, m, x, y, parent) => { const g = new THREE.CapsuleGeometry(r, len, 4, 10); g.translate(0, -len / 2 - r, 0); return mesh(g, m, x, y, 0, parent); };
+  const legL = limb(0.055, 0.4, pants, -0.065, 0.52, body), legR = limb(0.055, 0.4, pants, 0.065, 0.52, body);
+  mesh(box(0.09, 0.05, 0.16), shoe, 0, -0.5, 0.03, legL); mesh(box(0.09, 0.05, 0.16), shoe, 0, -0.5, 0.03, legR);
+  mesh(new THREE.CapsuleGeometry(0.1, 0.12, 4, 12), pants, 0, 0.56, 0, body).scale.set(1.25, 1, 0.9);
+  const torso = mesh(new THREE.CapsuleGeometry(0.12, 0.24, 4, 12), cloth, 0, 0.8, 0, body); torso.scale.set(1.2, 1, 0.8);
+  const armL = limb(0.04, 0.34, cloth, -0.17, 0.97, body), armR = limb(0.04, 0.34, cloth, 0.17, 0.97, body);
+  mesh(new THREE.SphereGeometry(0.038, 10, 8), sk, 0, -0.43, 0, armL); mesh(new THREE.SphereGeometry(0.038, 10, 8), sk, 0, -0.43, 0, armR);
+  mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.08, 10), sk, 0, 1.02, 0, body);
+  const head = new THREE.Group(); head.position.y = 1.13; body.add(head);
+  const hd = mesh(new THREE.SphereGeometry(0.1, 20, 16), sk, 0, 0, 0, head); hd.scale.set(0.92, 1.1, 1);
+  mesh(new THREE.SphereGeometry(0.012, 8, 6), mat(0x1a1418, { roughness: 0.2 }), -0.035, 0.01, 0.092, head, false);
+  mesh(new THREE.SphereGeometry(0.012, 8, 6), mat(0x1a1418, { roughness: 0.2 }), 0.035, 0.01, 0.092, head, false);
+  mesh(new THREE.SphereGeometry(0.014, 8, 6), sk, 0, -0.02, 0.1, head, false);
+  // 髪
+  const cap = mesh(new THREE.SphereGeometry(0.108, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hm, 0, 0.012, -0.008, head); cap.scale.set(0.97, 1.12, 1.06); cap.rotation.x = -0.3;
+  if (L.style === 'long') { const h2 = mesh(new THREE.CapsuleGeometry(0.09, 0.16, 4, 12), hm, 0, -0.09, -0.04, head); h2.scale.set(1.15, 1, 0.75); }
+  if (L.style === 'bob') { const h2 = mesh(new THREE.SphereGeometry(0.115, 16, 12), hm, 0, -0.02, -0.02, head); h2.scale.set(1.02, 0.95, 1); }
+  if (L.style === 'tied') mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), hm, 0, -0.04, -0.12, head);
+  if (L.style === 'bun') mesh(new THREE.SphereGeometry(0.045, 12, 10), hm, 0, 0.1, -0.07, head);
+  if (L.style === 'spiky') for (let i = 0; i < 6; i++) { const sp = mesh(new THREE.ConeGeometry(0.025, 0.07, 6), hm, -0.06 + i * 0.024, 0.1, 0.01 - (i % 2) * 0.03, head); sp.rotation.z = (i - 2.5) * -0.25; }
+  if (L.acc === 'glasses') { const gl = mat(0x222222, { roughness: 0.3 }); mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 14), gl, -0.035, 0.01, 0.1, head, false); mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 14), gl, 0.035, 0.01, 0.1, head, false); }
+  if (L.acc === 'beard') { const b = mesh(new THREE.SphereGeometry(0.07, 12, 10), mat(0xdcd8d0), 0, -0.07, 0.04, head); b.scale.set(1, 0.8, 0.8); }
+  if (L.acc === 'camera') mesh(box(0.1, 0.07, 0.06), mat(0x222222, { roughness: 0.3 }), 0, 0.82, 0.12, body);
+  if (L.acc === 'band') { const t = mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 20), mat(0xd04a4a), 0, 0.05, 0, head, false); t.rotation.x = Math.PI / 2; }
+  if (L.old) body.rotation.x = 0.08;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015; root.add(sh);
+  root.userData = { legL, legR, armL, armR, body, head, t: 0 };
+  return root;
+}
 function animate(ch, moving, dt) {
   const u = ch.userData;
   u.t += dt * (moving ? 10 : 2);
-  const s = moving ? Math.sin(u.t) * 0.6 : 0;
+  const s = moving ? Math.sin(u.t) * (REAL ? 0.45 : 0.6) : 0;
   u.legL.rotation.x = s; u.legR.rotation.x = -s;
   u.armL.rotation.x = -s * 0.8; u.armR.rotation.x = s * 0.8;
-  u.body.position.y = moving ? Math.abs(Math.sin(u.t)) * 0.06 : Math.sin(u.t) * 0.01;
+  u.body.position.y = moving ? Math.abs(Math.sin(u.t)) * (REAL ? 0.025 : 0.06) : Math.sin(u.t) * 0.01;
 }
 
 /* ---------- 人 ---------- */
@@ -452,12 +543,12 @@ const parts = new THREE.Points(partGeo, partMat);
 scene.add(parts);
 function setSeason(se) {
   SE = se; const C = SEASON_COL[se];
-  groundMeshes.grass.material = mat(C.grass); groundMeshes.grass2.material = mat(C.grass2);
-  groundMeshes.path.material = mat(se === 3 ? 0xe4e2de : 0xd6c6a6);
+  groundMeshes.grass.material = mat(C.grass, { tex: 'grass' }); groundMeshes.grass2.material = mat(C.grass2, { tex: 'grass' });
+  groundMeshes.path.material = mat(se === 3 ? 0xe4e2de : 0xd6c6a6, { tex: 'paving' });
   for (const t of trees) {
     const bare = !C.canopy;
     t.c1.visible = t.c2.visible = !bare; t.snow.visible = bare;
-    if (!bare) { t.c1.material = mat(C.canopy[t.k]); t.c2.material = mat(C.canopy[(t.k + 1) % 3]); }
+    if (!bare) { t.c1.material = mat(C.canopy[t.k], LEAF); t.c2.material = mat(C.canopy[(t.k + 1) % 3], LEAF); }
   }
   scene.traverse((o) => { if (o.userData.flower) o.visible = se !== 3; });
   parts.visible = !!C.part; if (C.part) { partMat.color.setHex(C.part); partMat.size = se === 3 ? 0.14 : 0.1; }
@@ -467,7 +558,16 @@ function setSeason(se) {
 function applySky() {
   const C = SEASON_COL[SE];
   const sky = new THREE.Color(evening ? 0xf2a07a : C.sky), fog = new THREE.Color(evening ? 0xe9a888 : C.fog);
-  scene.background = sky; scene.fog = new THREE.Fog(fog, 22, 48);
+  if (REAL) {
+    // 上が濃く、地平線が明るい空
+    const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    const top = sky.clone().offsetHSL(0, 0.08, -0.18);
+    gr.addColorStop(0, '#' + top.getHexString()); gr.addColorStop(0.75, '#' + sky.getHexString()); gr.addColorStop(1, '#' + fog.getHexString());
+    g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    scene.background = t; scene.fog = new THREE.Fog(fog, 18, 60);
+  } else { scene.background = sky; scene.fog = new THREE.Fog(fog, 22, 48); }
   sun.color.setHex(evening ? 0xffb07a : 0xfff2dc); sun.intensity = evening ? 1.5 : 2.2;
   hemi.intensity = evening ? 0.9 : 1.4;
   scene.traverse((o) => {
@@ -546,13 +646,13 @@ function loop() {
   }
   // カメラ
   camYaw += (camYawT - camYaw) * Math.min(1, dt * 6);
-  const dist = talking ? 4.2 : 5.2, hgt = talking ? 4.2 : 7.2;
+  const dist = REAL ? (talking ? 4.4 : 6.6) : (talking ? 4.2 : 5.2), hgt = REAL ? (talking ? 3.2 : 5.4) : (talking ? 4.2 : 7.2);
   camPos.set(me.x + Math.sin(camYaw) * dist, hgt, me.z + Math.cos(camYaw) * dist);
   camera.position.lerp(camPos, Math.min(1, dt * 5));
-  camLook.set(me.x, 0.9, me.z);
+  camLook.set(me.x, REAL ? 1.1 : 0.9, me.z);
   camera.lookAt(camLook);
   fadeBetween();
-  sun.position.set(me.x + 8, 14, me.z + 6); sun.target.position.set(me.x, 0, me.z);
+  if (REAL) sun.position.set(me.x + 10, 9, me.z + 5); else sun.position.set(me.x + 8, 14, me.z + 6); sun.target.position.set(me.x, 0, me.z);
   // 川と舞うもの
   const t = clock.elapsedTime;
   const pa = waterGeo.attributes.position.array;
@@ -576,7 +676,7 @@ function loop() {
 resize();
 setSeason(0);
 camYaw = camYawT = 0; // 最初は南（手前）から見る
-camera.position.set(me.x, 7.2, me.z + 5.2);
+camera.position.set(me.x, REAL ? 4.6 : 7.2, me.z + (REAL ? 5.6 : 5.2));
 say(me.name ? `${me.name}` : '', '3Dの試作版です。灯野町を歩いてみてください。\n左下のスティックで移動、画面をドラッグで視点を回す、行きたい場所をタップでも歩けます。\n人の近くで「話す」。右上で季節と夕方を切りかえられます。');
 loop();
 window.__town3d = { me, setSeason, render: () => renderer.render(scene, camera), loopOnce: loop };
