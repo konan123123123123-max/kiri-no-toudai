@@ -1,11 +1,12 @@
 # 3D素材のクレジット
 
-リアル版（`/3d.html?style=real`）で使っている素材は、すべて CC0 1.0（パブリックドメイン）です。
-クレジット表記の義務はありませんが、感謝をこめて記します。
+リアル版（`/3d.html?style=real`）で使っている素材のクレジットです。
+人物（`people/`）は Microsoft Rocketbox の MIT ライセンスで、著作権表示とライセンス文を `people/LICENSE-Rocketbox.md` に同梱しています。
+それ以外はすべて CC0 1.0（パブリックドメイン）で、表記の義務はありませんが、感謝をこめて記します。
 
 | 場所 | 素材 | 作者・配布元 | ライセンス |
 |---|---|---|---|
-| `people/male.glb` `people/female.glb` `people/hair_*.glb` | Universal Base Characters（無料版）＋ Universal Animation Library 1・2（Standard） | Quaternius（https://quaternius.com） | CC0 1.0 |
+| `people/*.glb` | Microsoft Rocketbox Avatar Library：Male_Adult_03/06/08/09/12/16、Female_Adult_01/02/04/05/15、Male_Child_01、Female_Child_01、動き m/f_walk_neutral_01・m/f_idle_breathe_01・m/f_gestic_talk_relaxed_01（Web用に変換・縮小） | Microsoft（https://github.com/microsoft/Microsoft-Rocketbox） | MIT（Copyright (c) 2020 Microsoft） |
 | `props/tree_small.glb` | tree_small_02 | Poly Haven（https://polyhaven.com/a/tree_small_02） | CC0 1.0 |
 | `props/jacaranda.glb` | jacaranda_tree | Poly Haven | CC0 1.0 |
 | `props/street_lamp.glb` | street_lamp_01 | Poly Haven | CC0 1.0 |

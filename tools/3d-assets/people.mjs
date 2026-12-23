@@ -36,8 +36,8 @@ async function addAnims(doc) {
     }
   }
 }
-for (const who of ['Male', 'Female']) {
-  const doc = await io.read(`src/Superhero_${who}_FullBody.gltf`.replace('src/', 'src/'));
+for (const who of ['Male', 'Female']) for (const kind of (process.env.KINDS || 'Superhero').split(',')) {
+  const doc = await io.read(`src/${kind}_${who}_FullBody.gltf`);
   jpg(doc);
   await addAnims(doc);
   const buf = doc.getRoot().listBuffers()[0];
@@ -45,8 +45,8 @@ for (const who of ['Male', 'Female']) {
   for (const b of doc.getRoot().listBuffers().slice(1)) b.dispose();
   await MeshoptEncoder.ready;
   await doc.transform(dedup(), prune(), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-  await io.write(`${OUT}/${who.toLowerCase()}.glb`, doc);
-  console.log(who, fs.statSync(`${OUT}/${who.toLowerCase()}.glb`).size, doc.getRoot().listAnimations().map((a) => a.getName()).join(','));
+  await io.write(`${OUT}/${kind === 'Regular' ? '' : 'hero_'}${who.toLowerCase()}.glb`, doc);
+  console.log(who, fs.statSync(`${OUT}/${kind === 'Regular' ? '' : 'hero_'}${who.toLowerCase()}.glb`).size, doc.getRoot().listAnimations().map((a) => a.getName()).join(','));
 }
 for (const h of ['Hair_SimpleParted', 'Hair_Long', 'Hair_Buns', 'Hair_Buzzed', 'Hair_Beard']) {
   const doc = await io.read(`src/${h}.gltf`);

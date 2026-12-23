@@ -75,15 +75,17 @@ export async function upgradeReal(c) {
   }
 
   /* ---------- 読みこみ ---------- */
-  const [male, female, ...rest] = await Promise.all([
-    glb('people/male.glb'), glb('people/female.glb'),
-    glb('people/hair_simpleparted.glb'), glb('people/hair_long.glb'), glb('people/hair_buns.glb'), glb('people/hair_buzzed.glb'), glb('people/hair_beard.glb'),
+  const PEOPLE = ['male_adult_03', 'male_adult_06', 'male_adult_08', 'male_adult_09', 'male_adult_12', 'male_adult_16', 'female_adult_01', 'female_adult_02', 'female_adult_04', 'female_adult_05', 'female_adult_15', 'male_child_01', 'female_child_01'];
+  const peopleG = {};
+  const [animM, animF, ...rest] = await Promise.all([
+    glb('people/anims_m.glb'), glb('people/anims_f.glb'),
+    ...PEOPLE.map((n) => glb(`people/${n}.glb`).then((g) => { peopleG[n] = g; })),
     glb('props/tree_small.glb'), glb('props/jacaranda.glb'), glb('props/street_lamp.glb'), glb('props/bench.glb'), glb('props/utility_box.glb'),
     glb('props/manhole.glb'), glb('props/pole.glb'), glb('props/shrub.glb'), glb('props/grass.glb'),
     sky('day'),
   ]);
-  const [hParted, hLong, hBuns, hBuzzed, hBeard, treeSmall, treeBig, lamp, bench, ubox, manhole, pole, shrub, grass] = rest;
-  const HAIR = { parted: hParted, long: hLong, buns: hBuns, buzzed: hBuzzed, beard: hBeard };
+  rest.splice(0, PEOPLE.length);
+  const [treeSmall, treeBig, lamp, bench, ubox, manhole, pole, shrub, grass] = rest;
 
   const shadowAll = (o, cast = true) => o.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } });
   const place = (g, x, z, s = 1, ry = 0) => { const o = g.scene.clone(); o.position.set(x, 0, z); o.scale.setScalar(s); o.rotation.y = ry; shadowAll(o); c.town.add(o); return o; };
@@ -137,15 +139,24 @@ export async function upgradeReal(c) {
   /* ---------- 小物 ---------- */
   c.town.traverse((o) => { if (o.userData.kind === 'b' || o.userData.kind === 'L') o.visible = false; });
   const fit = (g, h) => h / Math.max(0.01, sizeOf(g).y);
-  const lampS = fit(lamp, 2.6), poleS = fit(pole, 3.9), benchS = fit(bench, 0.5), boxS = fit(ubox, 0.75), shrubS = fit(shrub, 0.55);
+  const poleS = fit(pole, 3.9), benchS = fit(bench, 0.5), boxS = fit(ubox, 0.75), shrubS = fit(shrub, 0.55);
+  // 街灯：金属の柱の上にランタンをのせる
+  const lampHead = fit(lamp, 0.42);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5, metalness: 0.7 });
+  const poleGeo = new THREE.CylinderGeometry(0.035, 0.05, 2.3, 10);
+  const lampGlass = [];
+  function streetLamp(x, z) {
+    const p = new THREE.Mesh(poleGeo, poleMat); p.position.set(x, 1.15, z); p.castShadow = true; c.town.add(p);
+    const h = place(lamp, x, z, lampHead, 0); h.position.y = 2.3;
+  }
   // 歩道の街灯と電柱（電線つき）
   const poleTops = [];
   for (let x = 1; x < c.W; x += 6) {
-    place(lamp, c.TX(x) + 0.3, c.TZ(11) + 0.3, lampS, Math.PI);
+    streetLamp(c.TX(x) + 0.3, c.TZ(11) + 0.35);
     const p = place(pole, c.TX(x + 3), c.TZ(7) - 0.3, poleS, 0);
     poleTops.push(new THREE.Vector3(c.TX(x + 3), 3.6, c.TZ(7) - 0.3));
   }
-  place(lamp, c.TX(25), c.TZ(14), lampS, 0);
+  streetLamp(c.TX(25), c.TZ(14));
   const wireMat = new THREE.LineBasicMaterial({ color: 0x1c1c1c });
   for (let i = 0; i < poleTops.length - 1; i++) for (const [dy, dz] of [[0, -0.18], [0, 0.18], [-0.35, 0]]) {
     const a = poleTops[i].clone().add(new THREE.Vector3(0, dy, dz)), b = poleTops[i + 1].clone().add(new THREE.Vector3(0, dy, dz));
@@ -179,80 +190,43 @@ export async function upgradeReal(c) {
     im.receiveShadow = true; c.town.add(im); grassMeshes.push(im);
   }
 
-  /* ---------- 人 ---------- */
-  function dress(base, o) {
-    const m = base.clone();
-    m.normalScale = new THREE.Vector2(0.5, 0.5);
-    const u = { uShirt: { value: new THREE.Color(o.shirt) }, uPants: { value: new THREE.Color(o.pants) }, uShoes: { value: new THREE.Color(o.shoes || 0x2a2622) }, uSleeve: { value: o.sleeve || 0.5 }, uH: { value: o.h }, uW: { value: o.w }, uSkirt: { value: o.skirt ? 1 : 0 } };
-    m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vBind;\nuniform vec3 uShirt, uPants, uShoes;\nuniform float uSleeve, uH, uW, uSkirt;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float hy = vBind.y / uH; float ax = abs(vBind.x) / uW;
-          float shoe = step(hy, 0.055);
-          float legTop = mix(0.555, 0.56, uSkirt), legBottom = mix(0.055, 0.32, uSkirt);
-          float pants = (1.0 - shoe) * step(legBottom, hy) * step(hy, legTop) * step(ax, mix(0.33, 0.4, uSkirt));
-          float shirt = step(legTop - 0.02, hy) * step(hy, 0.838) * step(ax, uSleeve);
-          shirt *= 1.0 - step(0.81, hy) * step(0.02, vBind.z) * step(abs(vBind.x) / uW, 0.1);
-          float socks = (1.0 - shoe) * step(hy, legBottom) * uSkirt;
-          float cloth = clamp(shoe + pants + shirt + socks, 0.0, 1.0);
-          vec3 cc = shoe * uShoes + pants * uPants + shirt * uShirt + socks * vec3(0.9);
-          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          diffuseColor.rgb = mix(diffuseColor.rgb, cc * (0.8 + 0.45 * lum), cloth);`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.92, cloth);')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, cloth * 0.85));');
-    };
-    m.customProgramCacheKey = () => 'dress-v1';
-    return m;
-  }
-  const BODY = { male: { g: male, h: 1.81, w: 0.93 }, female: { g: female, h: 1.77, w: 0.83 } };
+  /* ---------- 人（Microsoft Rocketbox・MIT） ---------- */
+  const RB = {};
+  for (const [k, g] of Object.entries(peopleG)) RB[k] = g;
+  const ANIM = { m: animM.animations, f: animF.animations };
   function person(L) {
-    const B = BODY[L.sex || 'male'];
+    const g = RB[L.id];
     const root = new THREE.Group();
-    const body = SkeletonUtils.clone(B.g.scene);
+    const body = SkeletonUtils.clone(g.scene);
     body.scale.setScalar(CHAR_SCALE * (L.scale || 1));
     root.add(body);
-    const bones = {}; let skinParent = null;
-    body.traverse((o) => {
-      if (o.isBone) bones[o.name] = o;
-      if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-        if (/Superhero/i.test(o.material.name)) { o.material = dress(o.material, { ...L.clothes, h: B.h, w: B.w }); skinParent = o.parent; }
-      }
-    });
-    // 髪：頭の骨にあわせて同じ骨格につなぎなおす
-    for (const hk of L.hair || []) {
-      const hs = SkeletonUtils.clone(HAIR[hk].scene);
-      const meshes = []; hs.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
-      for (const hm of meshes) {
-        const bs = hm.skeleton.bones.map((b) => bones[b.name] || b);
-        hm.bind(new THREE.Skeleton(bs, hm.skeleton.boneInverses), hm.bindMatrix);
-        hm.material = hm.material.clone(); hm.material.color = new THREE.Color(L.hairColor || 0x2a2420);
-        hm.castShadow = true; hm.frustumCulled = false;
-        (skinParent || body).add(hm);
-      }
-    }
+    body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    const child = /child/.test(L.id);
+    const sex = /female/.test(L.id) ? 'f' : 'm';
     const mixer = new THREE.AnimationMixer(body);
-    const clips = B.g.animations;
-    const act = {}; for (const cl of clips) act[cl.name] = mixer.clipAction(cl);
+    const act = {};
+    for (const cl of ANIM[sex]) {
+      // 骨の長さは人ごとにちがうので、回転だけ使う（大人は腰の高さの動きも使う）
+      const keep = cl.tracks.filter((t) => !t.name.endsWith('.position') || (!child && /^Bip01(_Pelvis)?\.position$/.test(t.name)));
+      act[cl.name] = mixer.clipAction(new THREE.AnimationClip(cl.name, cl.duration, keep));
+    }
     let cur = null;
-    const play = (name, fade = 0.25) => { const a = act[name] || act.Idle; if (cur === a) return; a.reset().fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
-    play(L.idle || 'Idle', 0);
+    const play = (name, fade = 0.3) => { const a = act[name] || act.Idle; if (cur === a) return; a.reset().fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
+    play('Idle', 0);
+    act.Idle.time = Math.random() * 2;
     root.userData.play = play;
-    root.userData.anim = (moving, dt) => { play(moving ? (L.move || 'Jog_Fwd') : (root.userData.talk ? 'Idle_Talking' : (L.idle || 'Idle'))); mixer.update(dt); };
+    root.userData.anim = (moving, dt) => { play(moving ? 'Walk' : (root.userData.talk ? 'Talk' : 'Idle')); if (cur) cur.timeScale = moving ? (L.walkRate || 1.25) : 1; mixer.update(dt); };
     return root;
   }
   const LOOKS = {
-    '湊': { sex: 'male', hair: ['parted'], hairColor: 0x5a341c, clothes: { shirt: 0xd8702e, pants: 0x2f3a52, sleeve: 0.48 }, idle: 'Idle_Talking' },
-    '葵': { sex: 'female', hair: ['buns'], hairColor: 0x6e6a74, clothes: { shirt: 0x6c7a8a, pants: 0x2a2a30, sleeve: 0.74 }, idle: 'Idle' },
-    '七海': { sex: 'female', hair: ['long'], hairColor: 0x1c1820, clothes: { shirt: 0x2f3d66, pants: 0x3a3f5a, sleeve: 0.74, skirt: 1 }, idle: 'Idle' },
-    'ゴロウさん': { sex: 'male', hair: ['buzzed', 'beard'], hairColor: 0xd4d0c8, clothes: { shirt: 0x7a6a3a, pants: 0x4a4438, sleeve: 0.74 }, idle: 'Idle_FoldArms' },
-    '近所のおばあさん': { sex: 'female', hair: ['buns'], hairColor: 0xc8c8c8, clothes: { shirt: 0x7a5a8a, pants: 0x4a3a52, sleeve: 0.74, skirt: 1 }, idle: 'Idle' },
-    '公園の小学生': { sex: 'male', hair: ['buzzed'], hairColor: 0x3a2418, clothes: { shirt: 0xe0b040, pants: 0x3a5a9a, sleeve: 0.48 }, scale: 0.72, idle: 'Idle' },
-    '駅へ急ぐ会社員': { sex: 'male', hair: ['parted'], hairColor: 0x1e1a18, clothes: { shirt: 0x2e3142, pants: 0x2e3142, sleeve: 0.74, shoes: 0x111111 }, idle: 'Idle_TalkingPhone' },
-    '川沿いの大学生': { sex: 'female', hair: ['long'], hairColor: 0x4a3226, clothes: { shirt: 0x8a6aa0, pants: 0x34405a, sleeve: 0.74 }, idle: 'Idle' },
+    '湊': { id: 'male_adult_09' },
+    '葵': { id: 'female_adult_05' },
+    '七海': { id: 'female_adult_15' },
+    'ゴロウさん': { id: 'male_adult_03' },
+    '近所のおばあさん': { id: 'female_adult_02' },
+    '公園の小学生': { id: 'male_child_01' },
+    '駅へ急ぐ会社員': { id: 'male_adult_08' },
+    '川沿いの大学生': { id: 'female_adult_04' },
   };
   for (const n of c.NPCS) {
     const L = LOOKS[n.name]; if (!L) continue;
@@ -260,26 +234,17 @@ export async function upgradeReal(c) {
     p.position.copy(n.obj.position); p.rotation.y = n.obj.rotation.y;
     scene.remove(n.obj); n.obj = p; scene.add(p);
   }
-  // 主人公：2D版で選んだ髪型・髪色を引きつぐ
+  // 主人公：2D版で選んだ髪型から、男女を引きつぐ
   const ml = c.me.look || {};
   const fem = ['long', 'bob', 'tied'].includes(ml.style);
-  const player = person({
-    sex: fem ? 'female' : 'male', hair: [fem ? (ml.style === 'long' ? 'long' : 'buns') : 'parted'], hairColor: new THREE.Color(ml.hair || '#1f1b24').getHex(),
-    clothes: { shirt: 0x24304e, pants: 0x262a36, sleeve: 0.74, skirt: fem ? 1 : 0 }, move: 'Jog_Fwd',
-  });
+  const player = person({ id: fem ? 'female_adult_01' : 'male_adult_16', walkRate: 1.7 });
   c.player = player;
   c.HOOK.speed = 2.1;
 
   // 町を行き来する人（話しかけられないが、町に人の気配をつくる）
   const walkers = [];
   const routes = [[c.TZ(7) + 0.25, 1], [c.TZ(11) - 0.25, -1], [c.TZ(16), 1], [c.TZ(7) - 0.2, -1], [c.TZ(16) + 0.3, -1]];
-  const WL = [
-    { sex: 'female', hair: ['long'], hairColor: 0x2a1e18, clothes: { shirt: 0xe8e2d6, pants: 0x5a6a8a, sleeve: 0.48 }, move: 'Walk' },
-    { sex: 'male', hair: ['parted'], hairColor: 0x1a1614, clothes: { shirt: 0x2a3244, pants: 0x2a3244, sleeve: 0.74 }, move: 'Walk_Formal' },
-    { sex: 'male', hair: ['buzzed'], hairColor: 0x3a2a20, clothes: { shirt: 0x5a8a5a, pants: 0x6a5a48, sleeve: 0.48 }, move: 'Walk' },
-    { sex: 'female', hair: ['buns'], hairColor: 0x7a5a3a, clothes: { shirt: 0xc85a6a, pants: 0x2a2a34, sleeve: 0.74, skirt: 1 }, move: 'Walk' },
-    { sex: 'male', hair: ['parted'], hairColor: 0x6a4a2a, clothes: { shirt: 0xf0f0ea, pants: 0x1e2436, sleeve: 0.48 }, move: 'Walk' },
-  ];
+  const WL = [{ id: 'male_adult_06' }, { id: 'male_adult_12' }, { id: 'female_child_01' }, { id: 'female_adult_01' }, { id: 'male_adult_16' }];
   routes.forEach(([z, dir], i) => {
     const p = person(WL[i]); p.position.set(-c.W / 2 + 2 + i * 6, 0, z); p.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     scene.add(p); walkers.push({ p, dir, z, sp: 0.8 + (i % 3) * 0.08, pause: 0 });

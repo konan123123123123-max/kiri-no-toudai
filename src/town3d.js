@@ -654,9 +654,22 @@ function loop() {
   // カメラ
   camYaw += (camYawT - camYaw) * Math.min(1, dt * 6);
   const dist = REAL ? (talking ? 4.4 : 6.6) : (talking ? 4.2 : 5.2), hgt = REAL ? (talking ? 3.2 : 5.4) : (talking ? 4.2 : 7.2);
-  camPos.set(me.x + Math.sin(camYaw) * dist, hgt, me.z + Math.cos(camYaw) * dist);
-  camera.position.lerp(camPos, Math.min(1, dt * 5));
-  camLook.set(me.x, REAL ? 1.1 : 0.9, me.z);
+  if (talking && REAL) {
+    // 会話中：ふたりを横から見る
+    const tx = talking.obj.position.x, tz = talking.obj.position.z;
+    const dx = tx - me.x, dz = tz - me.z, mx2 = (me.x + tx) / 2, mz2 = (me.z + tz) / 2;
+    me.dir = Math.atan2(dx, dz);
+    let side = Math.atan2(dx, dz) + Math.PI / 2;
+    if (Math.cos(side - camYaw) < 0) side += Math.PI;
+    camYawT = side; manualT = performance.now();
+    camPos.set(mx2 + Math.sin(camYaw) * 2.6, 1.6, mz2 + Math.cos(camYaw) * 2.6);
+    camera.position.lerp(camPos, Math.min(1, dt * 4));
+    camLook.set(mx2, 0.85, mz2);
+  } else {
+    camPos.set(me.x + Math.sin(camYaw) * dist, hgt, me.z + Math.cos(camYaw) * dist);
+    camera.position.lerp(camPos, Math.min(1, dt * 5));
+    camLook.set(me.x, REAL ? 1.1 : 0.9, me.z);
+  }
   camera.lookAt(camLook);
   fadeBetween();
   if (REAL) sun.position.set(me.x + 10, 9, me.z + 5); else sun.position.set(me.x + 8, 14, me.z + 6); sun.target.position.set(me.x, 0, me.z);
